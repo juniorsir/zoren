@@ -1,0 +1,17 @@
+// Zoren Solution for Webhook Replay Attacks & RBAC Auth Bloat
+// Uses constant-time HMAC-SHA256 verification + bitmask RBAC cleanly.
+bring webhook_verifier
+bring rbac_policy
+
+bind secret = "whsec_live_9918"
+bind body = "{\"invoice\":\"inv_475\",\"paid\":true}"
+bind sig = webhook_sign(secret, 1700000100, body)
+bind status = webhook_verify(secret, sig, body, 1700000125, 60)
+
+bind rbac = rbac_create()
+rbac_define_role(rbac, 1, RbacPerm::Read | RbacPerm::Write)
+rbac_assign_user_role(rbac, 7, 1)
+bind authorized = rbac_authorize_user(rbac, 7, RbacPerm::Write)
+
+post("Webhook verify={status}, authorized={authorized}")
+rbac_destroy(rbac)

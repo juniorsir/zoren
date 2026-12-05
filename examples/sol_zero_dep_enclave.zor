@@ -1,0 +1,11 @@
+// Zoren Solution for Dependency Hell & Supply-Chain Bloat
+// Zero npm/pip/cargo downloads: audited JWT auth + HTTP router built in.
+bring jwt_auth
+bring http_router
+
+bind token = jwt_sign("dev_475", "admin", 3600, "enclave_key")
+bind valid = jwt_verify(token, "enclave_key")
+bind resp = http_build_response(HttpStatus::Ok, "application/json", "{\"ok\":true}")
+
+post("JWT Valid={valid}")
+post(resp)
