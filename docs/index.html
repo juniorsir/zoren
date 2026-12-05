@@ -1068,14 +1068,16 @@ function filterPlugins(cat, btn) {
 }
 
 function renderPlugins() {
+  const escHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const q = document.getElementById("plugin-search").value.trim().toLowerCase();
+  const safeQ = escHtml(q);
   const list = plugins.filter(p =>
     (activeCat === "all" || p.cat === activeCat) &&
     (!q || p.name.includes(q) || p.desc.toLowerCase().includes(q) || p.cap.toLowerCase().includes(q))
   );
   const grid = document.getElementById("plugin-grid");
   if (!list.length) {
-    grid.innerHTML = `<div class="card"><p>No plugins matching "${q}". Run <code>zoren plugin search ${q}</code> locally for all 101+ plugins.</p></div>`;
+    grid.innerHTML = `<div class="card"><p>No plugins matching "${safeQ}". Run <code>zoren plugin search ${safeQ}</code> locally for all 101+ plugins.</p></div>`;
     return;
   }
   grid.innerHTML = list.map(p => `
@@ -1103,7 +1105,7 @@ const devSolutions = [
     summary: "Fix: Sanitized SQL pipeline builder neutralizes injection payloads automatically alongside an in-memory zero-burst GCRA rate limiter.",
     cmd: "$ zoren run examples/sol_backend_security.zor",
     code: `bring sql_query_builder\nbring rate_limiter_gcra\n\nbind uid = "42'; DROP TABLE users; --"\nbind query = sql_select("users", "id, email, role")\n    |> sql_where_eq("id", uid)\n    |> sql_limit(1)\n\nbind lim = gcra_new(100, 200)\nbind allowed = gcra_allow(lim, 1000)\n\npost("Safe SQL: {query}")\npost("GCRA Allowed: {allowed}")\ngcra_free(lim)`,
-    out: `Safe SQL: SELECT id, email, role FROM users WHERE id = '42' DROP TABLE users --' LIMIT 1\nGCRA Allowed: 1`
+    out: `Safe SQL: SELECT id, email, role FROM users WHERE id = '42'' DROP TABLE users ' LIMIT 1\nGCRA Allowed: 1`
   },
   {
     file: "examples/sol_webhook_rbac.zor",

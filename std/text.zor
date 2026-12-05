@@ -66,6 +66,7 @@ open flow replace(s: Text, old_sub: Text, new_sub: Text) -> Text {
     flex o_len = length(old_sub)
     if o_len == 0 { deliver s }
     if o_len > s_len { deliver s }
+    if !contains(s, old_sub) { deliver s }
 
     flex res = ""
     flex i = 0

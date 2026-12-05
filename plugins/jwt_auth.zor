@@ -111,22 +111,38 @@ open flow jwt_sign_full(subject: Text, role: Text, issuer: Text, audience: Text,
     deliver concat(concat(signing_input, "."), sig)
 }
 
-// Verifies a JWT token's cryptographic integrity in constant-time.
+// Verifies a JWT token's cryptographic integrity in constant-time with HS256 & non-empty guards.
 open flow jwt_verify(token: Text, secret: Text) -> Bool {
+    if str_len(secret) == 0 {
+        deliver false
+    }
+    flex tlen = str_len(token)
+    if tlen < 10 {
+        deliver false
+    }
     flex dot1 = str_find(token, ".")
-    if dot1 < 0 {
+    if dot1 <= 0 {
         deliver false
     }
 
     flex header_part = str_slice(token, 0, dot1)
-    flex remainder = str_slice(token, dot1 + 1, 4096)
+    flex remainder = str_slice(token, dot1 + 1, tlen)
     flex dot2 = str_find(remainder, ".")
-    if dot2 < 0 {
+    if dot2 <= 0 {
         deliver false
     }
 
     flex payload_part = str_slice(remainder, 0, dot2)
-    flex sig_part = str_slice(remainder, dot2 + 1, 512)
+    flex sig_part = str_slice(remainder, dot2 + 1, str_len(remainder))
+
+    // Enforce SHA-256 hex digest shape & block alg:none downgrade headers
+    if str_len(sig_part) != 64 {
+        deliver false
+    }
+    flex decoded_header = str_lower(base64_decode(header_part))
+    if contains(decoded_header, "none") || !contains(decoded_header, "hs256") {
+        deliver false
+    }
 
     // Reconstruct signing input
     flex signing_input = concat(header_part, ".")
