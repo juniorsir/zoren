@@ -484,10 +484,17 @@
 // Safe single-pass syntax highlighter (no regex collision with HTML tags)
 function highlightCode(src, lang) {
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const kwDecl = new Set(["flow","open","bind","flex","let","var","enum","model","ability","grant","bring","as","use","actor","chamber","extern","ABI","comptime","fn","struct","impl","pub"]);
-  const kwCtrl = new Set(["if","else","for","in","while","repeat","assess","case","deliver","divert","diverges","catch","ensure","break","continue","return","match"]);
+  const isRust = lang === "RUST";
+  const kwDecl = isRust
+    ? new Set(["fn","let","mut","struct","impl","pub","use","enum"])
+    : new Set(["flow","open","bind","flex","enum","model","ability","grant","bring","as","use","actor","chamber","extern","ABI","comptime"]);
+  const kwCtrl = isRust
+    ? new Set(["if","else","for","in","while","loop","match","return","break","continue"])
+    : new Set(["if","else","for","in","while","repeat","assess","case","deliver","divert","diverges","catch","ensure","break","continue"]);
   const kwBool = new Set(["true","false","null","self"]);
-  const kwTy = new Set(["Int","UInt","Float","Bool","Char","Text","Nothing","Vector","Tensor","i64","u64","f64","str","bool"]);
+  const kwTy = isRust
+    ? new Set(["i64","u64","f64","str","bool"])
+    : new Set(["Int","UInt","Float","Bool","Char","Text","Nothing","Vector","Tensor"]);
 
   const tokenRe = /(\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[a-zA-Z_][a-zA-Z0-9_]*|\b0[xXbBoO][0-9a-fA-F_]+\b|\b\d[\d_]*(?:\.\d[\d_]*)?\b|\|>|->|=>|::|<<|>>|==|!=|<=|>=|&&|\|\||[+\-*/%&|^~!<>]=?|\b[a-zA-Z_][a-zA-Z0-9_]*\b)/g;
 

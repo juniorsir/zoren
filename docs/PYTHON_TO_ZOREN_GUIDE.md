@@ -37,13 +37,13 @@ Zoren gives you the **readability and elegance of Python**, but compiles straigh
 
 ## 2. Variables & Mutability
 
-In Python, all variables can be reassigned at any time. In Zoren, you can declare immutable variables (`bind`), mutable variables (`flex`), or standard variables (`let`).
+In Python, all variables can be reassigned at any time. In Zoren, you declare immutable values with `bind` and mutable variables with `flex`.
 
 | Concept | Python | Zoren |
 | :--- | :--- | :--- |
 | **Immutable Variable** | `# In Python, everything is mutable`<br>`x = 42` | `bind x: Int = 42`<br>`# x cannot be changed!` |
 | **Mutable Variable** | `counter = 0`<br>`counter += 1` | `flex counter: Int = 0`<br>`counter = counter + 1` |
-| **Type Inferred** | `name = "Alice"` | `bind name = "Alice"`<br>`let age = 30` |
+| **Type Inferred** | `name = "Alice"` | `bind name = "Alice"`<br>`flex age = 30` |
 
 > 💡 **Tip**: Use `bind` by default for safety and compiler optimizations. Use `flex` when a variable must change over time (like loop counters).
 

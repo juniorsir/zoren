@@ -10,13 +10,13 @@ Whether you are building high-performance numerical algorithms, networking clien
 
 In Zoren, a module is a reusable package of:
 * Functions and algorithms
-* Custom data types and `struct` definitions
+* Data structures and `model` definitions
 * Zero-trust security chambers (`chamber`)
 * Refinement contracts and assertions
 * Native C/FFI bindings or hardware primitives
 
 Modules can be distributed as:
-1. **Source Modules (`.zor`)**: Native Zoren files that can be imported directly using `import module_name;`.
+1. **Source Modules (`.zor`)**: Native Zoren files that can be imported directly using `bring module_name`.
 2. **Pre-compiled Libraries (`.a` / `.so` / `.dylib`)**: Binary modules linked using Zoren's native linker.
 3. **Python Bridge Extensions**: Hybrid packages allowing Python developers to call Zoren routines seamlessly via `pyzoren`.
 
@@ -62,41 +62,39 @@ Create the metadata manifest file:
 
 ```zoren
 // src/mod.zor - Module Entry Point
-module fast_math;
-
-pub struct Vector2 {
-    pub x: f64,
-    pub y: f64,
+model Vector2 {
+    open x: Float
+    open y: Float
 }
 
-pub fn vector_add(a: Vector2, b: Vector2) -> Vector2 {
-    return Vector2 {
+open flow vector_add(a: Vector2, b: Vector2) -> Vector2 {
+    deliver Vector2 {
         x: a.x + b.x,
-        y: a.y + b.y,
-    };
+        y: a.y + b.y
+    }
 }
 
-pub fn dot_product(a: Vector2, b: Vector2) -> f64 {
-    return (a.x * b.x) + (a.y * b.y);
+open flow dot_product(a: Vector2, b: Vector2) -> Float {
+    deliver (a.x * b.x) + (a.y * b.y)
 }
 
 // Zero-trust chamber for sensitive mathematical transformations
-pub chamber SecureStats {
-    pub fn variance(values: [f64], mean: f64) -> f64 {
-        let mut sum_sq: f64 = 0.0;
-        let n: i64 = len(values);
+chamber SecureStats {
+    open flow variance(values: Vector[Float], mean: Float) -> Float {
+        flex sum_sq: Float = 0.0
+        bind n: Int = len(values)
         if n <= 1 {
-            return 0.0;
+            deliver 0.0
         }
-        
-        let mut i: i64 = 0;
+
+        flex i: Int = 0
         while i < n {
-            let diff: f64 = values[i] - mean;
-            sum_sq = sum_sq + (diff * diff);
-            i = i + 1;
+            bind diff: Float = values[i] - mean
+            sum_sq = sum_sq + (diff * diff)
+            i = i + 1
         }
-        
-        return sum_sq / (n - 1) as f64;
+
+        deliver sum_sq / (n - 1)
     }
 }
 ```
@@ -104,17 +102,17 @@ pub chamber SecureStats {
 ### Step 4: Write Unit Tests (`tests/test_fast_math.zor`)
 
 ```zoren
-import fast_math;
+bring fast_math
 
-fn main() -> i64 {
-    let v1 = fast_math::Vector2 { x: 3.0, y: 4.0 };
-    let v2 = fast_math::Vector2 { x: 1.0, y: 2.0 };
+flow main() -> Int {
+    bind v1 = Vector2 { x: 3.0, y: 4.0 }
+    bind v2 = Vector2 { x: 1.0, y: 2.0 }
 
-    bind sum = fast_math::vector_add(v1, v2)
+    bind sum = vector_add(v1, v2)
     assert(sum.x == 4.0)
     assert(sum.y == 6.0)
 
-    bind dot = fast_math::dot_product(v1, v2)
+    bind dot = dot_product(v1, v2)
     assert(dot == 11.0)
 
     post("All fast_math tests passed successfully!")
