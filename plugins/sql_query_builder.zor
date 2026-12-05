@@ -1,0 +1,64 @@
+// Zoren Fluent SQL Query Builder & Injection Guard Plugin (plugins/sql_query_builder.zor)
+// Composable SQL query construction with pipeline (|>) support and SQLi hardening.
+
+bring text
+bring security
+
+open flow sql_sanitize_val(raw: Text) -> Text {
+    deliver sanitize_payload(raw)
+}
+
+open flow sql_has_injection_risk(input: Text) -> Bool {
+    flex low = str_lower(input)
+    if contains(low, "'") { deliver true }
+    if contains(low, "--") { deliver true }
+    if contains(low, ";") { deliver true }
+    if contains(low, "/*") { deliver true }
+    if contains(low, " union ") { deliver true }
+    if contains(low, " drop ") { deliver true }
+    deliver false
+}
+
+open flow sql_select(table: Text, cols: Text) -> Text {
+    flex q = str_concat("SELECT ", cols)
+    q = str_concat(q, " FROM ")
+    deliver str_concat(q, table)
+}
+
+open flow sql_where_eq(query: Text, col: Text, val: Text) -> Text {
+    flex connector = " WHERE "
+    if contains(query, " WHERE ") {
+        connector = " AND "
+    }
+    flex safe_val = sanitize_payload(val)
+    flex q = str_concat(query, connector)
+    q = str_concat(q, col)
+    q = str_concat(q, " = '")
+    q = str_concat(q, safe_val)
+    deliver str_concat(q, "'")
+}
+
+open flow sql_where_int_gt(query: Text, col: Text, val: Int) -> Text {
+    flex connector = " WHERE "
+    if contains(query, " WHERE ") {
+        connector = " AND "
+    }
+    flex q = str_concat(query, connector)
+    q = str_concat(q, col)
+    q = str_concat(q, " > ")
+    deliver str_concat(q, int_to_str(val))
+}
+
+open flow sql_order_by(query: Text, col: Text, desc: Bool) -> Text {
+    flex q = str_concat(query, " ORDER BY ")
+    q = str_concat(q, col)
+    if desc {
+        deliver str_concat(q, " DESC")
+    }
+    deliver str_concat(q, " ASC")
+}
+
+open flow sql_limit(query: Text, count: Int) -> Text {
+    flex q = str_concat(query, " LIMIT ")
+    deliver str_concat(q, int_to_str(count))
+}

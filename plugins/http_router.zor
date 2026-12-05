@@ -1,0 +1,149 @@
+// Zoren HTTP/1.1 Request Parser, Dynamic Route Matcher & Response Builder (plugins/http_router.zor)
+// Parses HTTP methods, paths, headers, bodies, and parameterized routes like /users/:id.
+
+bring text
+bring crypto
+
+open enum HttpStatus {
+    Ok = 200,
+    Created = 201,
+    NoContent = 204,
+    BadRequest = 400,
+    Unauthorized = 401,
+    Forbidden = 403,
+    NotFound = 404,
+    InternalError = 500
+}
+
+open flow http_req_method(raw_req: Text) -> Text {
+    flex sp = str_find(raw_req, " ")
+    if sp <= 0 { deliver "" }
+    deliver str_upper(str_slice(raw_req, 0, sp))
+}
+
+open flow http_req_path(raw_req: Text) -> Text {
+    flex sp1 = str_find(raw_req, " ")
+    if sp1 < 0 { deliver "" }
+    flex rest = str_slice(raw_req, sp1 + 1, length(raw_req) - (sp1 + 1))
+    flex sp2 = str_find(rest, " ")
+    if sp2 < 0 { deliver "" }
+    flex full_uri = str_slice(rest, 0, sp2)
+    flex q_idx = str_find(full_uri, "?")
+    if q_idx >= 0 {
+        deliver str_slice(full_uri, 0, q_idx)
+    }
+    deliver full_uri
+}
+
+open flow http_req_header(raw_req: Text, header_name: Text) -> Text {
+    flex target = str_lower(str_concat(header_name, ":"))
+    flex low_req = str_lower(raw_req)
+    flex pos = str_find(low_req, target)
+    if pos < 0 { deliver "" }
+    flex val_start = pos + length(target)
+    flex rest = str_slice(raw_req, val_start, length(raw_req) - val_start)
+    flex nl = str_find(rest, "\n")
+    if nl >= 0 {
+        rest = str_slice(rest, 0, nl)
+    }
+    deliver str_trim(rest)
+}
+
+open flow http_req_body(raw_req: Text) -> Text {
+    flex sep = str_find(raw_req, "\r\n\r\n")
+    if sep >= 0 {
+        deliver str_slice(raw_req, sep + 4, length(raw_req) - (sep + 4))
+    }
+    flex sep2 = str_find(raw_req, "\n\n")
+    if sep2 >= 0 {
+        deliver str_slice(raw_req, sep2 + 2, length(raw_req) - (sep2 + 2))
+    }
+    deliver ""
+}
+
+open flow http_route_matches(pattern: Text, path: Text) -> Bool {
+    flex pi = 0
+    flex xi = 0
+    flex pn = length(pattern)
+    flex xn = length(path)
+
+    repeat while pi < pn && xi < xn {
+        flex p_rest = str_slice(pattern, pi, pn - pi)
+        flex x_rest = str_slice(path, xi, xn - xi)
+        flex p_sl = str_find(p_rest, "/")
+        flex x_sl = str_find(x_rest, "/")
+
+        flex p_len = pn - pi
+        if p_sl >= 0 { p_len = p_sl }
+        flex x_len = xn - xi
+        if x_sl >= 0 { x_len = x_sl }
+
+        flex p_seg = str_slice(pattern, pi, p_len)
+        flex x_seg = str_slice(path, xi, x_len)
+
+        if !starts_with(p_seg, ":") {
+            if !constant_time_compare(p_seg, x_seg) {
+                deliver false
+            }
+        }
+        pi = pi + p_len + 1
+        xi = xi + x_len + 1
+    }
+
+    if pi < pn || xi < xn { deliver false }
+    deliver true
+}
+
+open flow http_route_param(pattern: Text, path: Text, param_name: Text) -> Text {
+    flex needle = str_concat(":", param_name)
+    flex pi = 0
+    flex xi = 0
+    flex pn = length(pattern)
+    flex xn = length(path)
+
+    repeat while pi < pn && xi < xn {
+        flex p_rest = str_slice(pattern, pi, pn - pi)
+        flex x_rest = str_slice(path, xi, xn - xi)
+        flex p_sl = str_find(p_rest, "/")
+        flex x_sl = str_find(x_rest, "/")
+
+        flex p_len = pn - pi
+        if p_sl >= 0 { p_len = p_sl }
+        flex x_len = xn - xi
+        if x_sl >= 0 { x_len = x_sl }
+
+        flex p_seg = str_slice(pattern, pi, p_len)
+        flex x_seg = str_slice(path, xi, x_len)
+
+        if constant_time_compare(p_seg, needle) {
+            deliver x_seg
+        }
+        pi = pi + p_len + 1
+        xi = xi + x_len + 1
+    }
+    deliver ""
+}
+
+open flow http_status_reason(status: Int) -> Text {
+    if status == 200 { deliver "OK" }
+    if status == 201 { deliver "Created" }
+    if status == 204 { deliver "No Content" }
+    if status == 400 { deliver "Bad Request" }
+    if status == 401 { deliver "Unauthorized" }
+    if status == 403 { deliver "Forbidden" }
+    if status == 404 { deliver "Not Found" }
+    deliver "Internal Server Error"
+}
+
+open flow http_build_response(status: Int, content_type: Text, body: Text) -> Text {
+    flex resp = str_concat("HTTP/1.1 ", int_to_str(status))
+    resp = str_concat(resp, " ")
+    resp = str_concat(resp, http_status_reason(status))
+    resp = str_concat(resp, "\r\nContent-Type: ")
+    resp = str_concat(resp, content_type)
+    resp = str_concat(resp, "\r\nContent-Length: ")
+    resp = str_concat(resp, int_to_str(length(body)))
+    resp = str_concat(resp, "\r\nConnection: close\r\n\r\n")
+    resp = str_concat(resp, body)
+    deliver resp
+}

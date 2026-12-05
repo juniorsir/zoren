@@ -1,0 +1,530 @@
+// Zoren Self-Hosted Compiler: Native AST Parser (std/compiler/parser.zor)
+// Recursive-descent parser producing typed abstract syntax tree nodes in 100% native Zoren.
+
+bring sys
+bring text
+bring crypto
+bring lexer
+
+// AST Node Kinds
+open flow ast_none() -> Int { deliver 0 }
+open flow ast_program() -> Int { deliver 1 }
+open flow ast_flow_decl() -> Int { deliver 2 }
+open flow ast_param() -> Int { deliver 3 }
+open flow ast_stmt_bind() -> Int { deliver 4 }
+open flow ast_stmt_flex() -> Int { deliver 5 }
+open flow ast_stmt_assign() -> Int { deliver 6 }
+open flow ast_stmt_deliver() -> Int { deliver 7 }
+open flow ast_stmt_if() -> Int { deliver 8 }
+open flow ast_stmt_while() -> Int { deliver 9 }
+open flow ast_expr_binop() -> Int { deliver 10 }
+open flow ast_expr_call() -> Int { deliver 11 }
+open flow ast_expr_lit_int() -> Int { deliver 12 }
+open flow ast_expr_ident() -> Int { deliver 13 }
+
+// Type Tags
+open flow type_unknown() -> Int { deliver 0 }
+open flow type_int() -> Int { deliver 1 }
+open flow type_bool() -> Int { deliver 2 }
+open flow type_text() -> Int { deliver 3 }
+open flow type_void() -> Int { deliver 4 }
+
+// AST Node layout (48 bytes per node):
+// [0..8]:   kind
+// [8..16]:  val (identifier hash, int value, operator token)
+// [16..24]: type_tag
+// [24..32]: child1 (LHS / body / params / callee)
+// [32..40]: child2 (RHS / else body / args)
+// [40..48]: next (sibling node in statement list or declaration list)
+
+flow ast_node_addr(ast: Int, node_idx: Int) -> Int {
+    flex buf = mem_read_i64(ast, 16)
+    deliver buf + (node_idx * 48)
+}
+
+open flow ast_create(max_nodes: Int) -> Int {
+    flex buf_size = max_nodes * 48
+    flex nodes_buf = alloc_buffer(buf_size)
+    mem_fill(nodes_buf, 0, buf_size)
+
+    flex ast = alloc_buffer(32)
+    mem_write_i64(ast, 0, 1) // node_count (0 is reserved for null / none)
+    mem_write_i64(ast, 8, max_nodes)
+    mem_write_i64(ast, 16, nodes_buf)
+    mem_write_i64(ast, 24, 0) // root_node
+    deliver ast
+}
+
+open flow ast_destroy(ast: Int) -> Int {
+    if ast != 0 {
+        flex buf = mem_read_i64(ast, 16)
+        if buf != 0 { free_buffer(buf) }
+        free_buffer(ast)
+    }
+    deliver 0
+}
+
+open flow ast_alloc_node(ast: Int, kind: Int, val: Int, type_tag: Int, child1: Int, child2: Int, next: Int) -> Int {
+    flex count = mem_read_i64(ast, 0)
+    flex max_n = mem_read_i64(ast, 8)
+    if count >= max_n { deliver 0 }
+
+    flex addr = ast_node_addr(ast, count)
+    mem_write_i64(addr, 0, kind)
+    mem_write_i64(addr, 8, val)
+    mem_write_i64(addr, 16, type_tag)
+    mem_write_i64(addr, 24, child1)
+    mem_write_i64(addr, 32, child2)
+    mem_write_i64(addr, 40, next)
+
+    mem_write_i64(ast, 0, count + 1)
+    deliver count
+}
+
+open flow ast_node_kind(ast: Int, node: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    deliver mem_read_i64(addr, 0)
+}
+
+open flow ast_node_val(ast: Int, node: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    deliver mem_read_i64(addr, 8)
+}
+
+open flow ast_node_type(ast: Int, node: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    deliver mem_read_i64(addr, 16)
+}
+
+open flow ast_node_child1(ast: Int, node: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    deliver mem_read_i64(addr, 24)
+}
+
+open flow ast_node_child2(ast: Int, node: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    deliver mem_read_i64(addr, 32)
+}
+
+open flow ast_node_next(ast: Int, node: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    deliver mem_read_i64(addr, 40)
+}
+
+open flow ast_node_set_type(ast: Int, node: Int, type_tag: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    mem_write_i64(addr, 16, type_tag)
+    deliver type_tag
+}
+
+open flow ast_node_set_next(ast: Int, node: Int, next: Int) -> Int {
+    if node <= 0 { deliver 0 }
+    flex addr = ast_node_addr(ast, node)
+    mem_write_i64(addr, 40, next)
+    deliver next
+}
+
+// Parser State (32 bytes):
+// [0..8]:   cursor
+// [8..16]:  ast
+// [16..24]: lexer
+// [24..32]: error_code
+
+open flow parser_create(ast: Int, lexer: Int) -> Int {
+    flex p = alloc_buffer(32)
+    mem_write_i64(p, 0, 0) // cursor
+    mem_write_i64(p, 8, ast)
+    mem_write_i64(p, 16, lexer)
+    mem_write_i64(p, 24, 0) // no error
+    deliver p
+}
+
+open flow parser_destroy(p: Int) -> Int {
+    if p != 0 { free_buffer(p) }
+    deliver 0
+}
+
+open flow parser_cursor(p: Int) -> Int {
+    deliver mem_read_i64(p, 0)
+}
+
+open flow parser_peek(p: Int) -> Int {
+    flex cursor = mem_read_i64(p, 0)
+    flex lexer = mem_read_i64(p, 16)
+    deliver lexer_token_type(lexer, cursor)
+}
+
+open flow parser_peek_val(p: Int) -> Int {
+    flex cursor = mem_read_i64(p, 0)
+    flex lexer = mem_read_i64(p, 16)
+    deliver lexer_token_val(lexer, cursor)
+}
+
+open flow parser_advance(p: Int) -> Int {
+    flex cursor = mem_read_i64(p, 0)
+    flex lexer = mem_read_i64(p, 16)
+    flex tok = lexer_token_type(lexer, cursor)
+    mem_write_i64(p, 0, cursor + 1)
+    deliver tok
+}
+
+open flow parser_match(p: Int, expected: Int) -> Bool {
+    flex cur = parser_peek(p)
+    if cur == expected {
+        parser_advance(p)
+        deliver true
+    }
+    deliver false
+}
+
+// Type resolution
+open flow resolve_type_ident(h: Int) -> Int {
+    if h == hash_string("Int") || h == hash_string("I64") {
+        deliver type_int()
+    }
+    if h == hash_string("Bool") {
+        deliver type_bool()
+    }
+    if h == hash_string("Text") {
+        deliver type_text()
+    }
+    if h == hash_string("Void") {
+        deliver type_void()
+    }
+    deliver type_unknown()
+}
+
+// Forward expression parsing declarations
+flow parse_primary(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex cur = parser_peek(p)
+
+    if cur == tok_int() {
+        flex val = parser_peek_val(p)
+        parser_advance(p)
+        deliver ast_alloc_node(ast, ast_expr_lit_int(), val, type_int(), 0, 0, 0)
+    }
+
+    if cur == tok_ident() {
+        flex id_hash = parser_peek_val(p)
+        parser_advance(p)
+
+        // Function call: ident ( args )
+        if parser_peek(p) == tok_lparen() {
+            parser_advance(p) // consume '('
+            flex first_arg = 0
+            flex last_arg = 0
+
+            if parser_peek(p) != tok_rparen() {
+                first_arg = parse_expr(p)
+                last_arg = first_arg
+
+                while parser_peek(p) == tok_comma() {
+                    parser_advance(p) // consume ','
+                    flex next_arg = parse_expr(p)
+                    ast_node_set_next(ast, last_arg, next_arg)
+                    last_arg = next_arg
+                }
+            }
+            parser_match(p, tok_rparen())
+            deliver ast_alloc_node(ast, ast_expr_call(), id_hash, type_unknown(), first_arg, 0, 0)
+        }
+
+        // Variable reference
+        deliver ast_alloc_node(ast, ast_expr_ident(), id_hash, type_unknown(), 0, 0, 0)
+    }
+
+    // Parenthesized expression: ( expr )
+    if cur == tok_lparen() {
+        parser_advance(p) // consume '('
+        flex inner = parse_expr(p)
+        parser_match(p, tok_rparen()) // consume ')'
+        deliver inner
+    }
+
+    deliver 0
+}
+
+flow parse_multiplicative(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex left = parse_primary(p)
+
+    while parser_peek(p) == tok_star() || parser_peek(p) == tok_slash() {
+        flex op = parser_advance(p)
+        flex right = parse_primary(p)
+        left = ast_alloc_node(ast, ast_expr_binop(), op, type_int(), left, right, 0)
+    }
+    deliver left
+}
+
+flow parse_additive(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex left = parse_multiplicative(p)
+
+    while parser_peek(p) == tok_plus() || parser_peek(p) == tok_minus() {
+        flex op = parser_advance(p)
+        flex right = parse_multiplicative(p)
+        left = ast_alloc_node(ast, ast_expr_binop(), op, type_int(), left, right, 0)
+    }
+    deliver left
+}
+
+flow parse_equality(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex left = parse_additive(p)
+
+    while parser_peek(p) == tok_eq() || parser_peek(p) == tok_neq() {
+        flex op = parser_advance(p)
+        flex right = parse_additive(p)
+        left = ast_alloc_node(ast, ast_expr_binop(), op, type_bool(), left, right, 0)
+    }
+    deliver left
+}
+
+open flow parse_expr(p: Int) -> Int {
+    deliver parse_equality(p)
+}
+
+// Statement parsing
+open flow parse_statement(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex cur = parser_peek(p)
+
+    // bind <ident> [: <type>] = <expr>
+    if cur == tok_bind() {
+        parser_advance(p) // consume 'bind'
+        flex var_hash = parser_peek_val(p)
+        parser_advance(p) // consume ident
+
+        flex var_type = type_unknown()
+        if parser_peek(p) == tok_colon() {
+            parser_advance(p) // consume ':'
+            var_type = resolve_type_ident(parser_peek_val(p))
+            parser_advance(p) // consume type ident
+        }
+
+        parser_match(p, tok_assign()) // consume '='
+        flex val_expr = parse_expr(p)
+        deliver ast_alloc_node(ast, ast_stmt_bind(), var_hash, var_type, val_expr, 0, 0)
+    }
+
+    // flex <ident> [: <type>] = <expr>
+    if cur == tok_flex() {
+        parser_advance(p) // consume 'flex'
+        flex var_hash = parser_peek_val(p)
+        parser_advance(p) // consume ident
+
+        flex var_type = type_unknown()
+        if parser_peek(p) == tok_colon() {
+            parser_advance(p) // consume ':'
+            var_type = resolve_type_ident(parser_peek_val(p))
+            parser_advance(p) // consume type ident
+        }
+
+        parser_match(p, tok_assign()) // consume '='
+        flex val_expr = parse_expr(p)
+        deliver ast_alloc_node(ast, ast_stmt_flex(), var_hash, var_type, val_expr, 0, 0)
+    }
+
+    // deliver <expr>
+    if cur == tok_deliver() {
+        parser_advance(p) // consume 'deliver'
+        flex ret_expr = parse_expr(p)
+        deliver ast_alloc_node(ast, ast_stmt_deliver(), 0, 0, ret_expr, 0, 0)
+    }
+
+    // if <expr> { <block> } [else { <block> }]
+    if cur == tok_if() {
+        parser_advance(p) // consume 'if'
+        flex cond_expr = parse_expr(p)
+        parser_match(p, tok_lbrace()) // consume '{'
+
+        flex then_head = 0
+        flex then_tail = 0
+        while parser_peek(p) != tok_rbrace() && parser_peek(p) != tok_eof() {
+            flex s = parse_statement(p)
+            if then_head == 0 {
+                then_head = s
+                then_tail = s
+            } else {
+                ast_node_set_next(ast, then_tail, s)
+                then_tail = s
+            }
+        }
+        parser_match(p, tok_rbrace()) // consume '}'
+
+        flex else_head = 0
+        if parser_match(p, tok_else()) {
+            parser_match(p, tok_lbrace())
+            flex else_tail = 0
+            while parser_peek(p) != tok_rbrace() && parser_peek(p) != tok_eof() {
+                flex s = parse_statement(p)
+                if else_head == 0 {
+                    else_head = s
+                    else_tail = s
+                } else {
+                    ast_node_set_next(ast, else_tail, s)
+                    else_tail = s
+                }
+            }
+            parser_match(p, tok_rbrace())
+        }
+
+        deliver ast_alloc_node(ast, ast_stmt_if(), 0, 0, cond_expr, then_head, else_head)
+    }
+
+    // while <expr> { <block> }
+    if cur == tok_while() {
+        parser_advance(p) // consume 'while'
+        flex cond_expr = parse_expr(p)
+        parser_match(p, tok_lbrace()) // consume '{'
+
+        flex body_head = 0
+        flex body_tail = 0
+        while parser_peek(p) != tok_rbrace() && parser_peek(p) != tok_eof() {
+            flex s = parse_statement(p)
+            if body_head == 0 {
+                body_head = s
+                body_tail = s
+            } else {
+                ast_node_set_next(ast, body_tail, s)
+                body_tail = s
+            }
+        }
+        parser_match(p, tok_rbrace()) // consume '}'
+
+        deliver ast_alloc_node(ast, ast_stmt_while(), 0, 0, cond_expr, body_head, 0)
+    }
+
+    // Assignment: <ident> = <expr>
+    if cur == tok_ident() {
+        flex var_hash = parser_peek_val(p)
+        parser_advance(p)
+        if parser_peek(p) == tok_assign() {
+            parser_advance(p) // consume '='
+            flex val_expr = parse_expr(p)
+            deliver ast_alloc_node(ast, ast_stmt_assign(), var_hash, 0, val_expr, 0, 0)
+        }
+    }
+
+    // Skip unhandled token to prevent infinite loop
+    parser_advance(p)
+    deliver 0
+}
+
+// Flow declaration parsing
+open flow parse_flow_decl(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex is_open = false
+
+    if parser_peek(p) == tok_open() {
+        parser_advance(p)
+        is_open = true
+    }
+
+    if parser_peek(p) != tok_flow() {
+        deliver 0
+    }
+    parser_advance(p) // consume 'flow'
+
+    flex flow_name_hash = parser_peek_val(p)
+    parser_advance(p) // consume flow name
+
+    // Parameter list: ( [p: Type, ...] )
+    parser_match(p, tok_lparen())
+    flex param_head = 0
+    flex param_tail = 0
+
+    while parser_peek(p) != tok_rparen() && parser_peek(p) != tok_eof() {
+        flex param_hash = parser_peek_val(p)
+        parser_advance(p) // consume param ident
+        parser_match(p, tok_colon()) // consume ':'
+        flex param_type = resolve_type_ident(parser_peek_val(p))
+        parser_advance(p) // consume type ident
+
+        flex param_node = ast_alloc_node(ast, ast_param(), param_hash, param_type, 0, 0, 0)
+        if param_head == 0 {
+            param_head = param_node
+            param_tail = param_node
+        } else {
+            ast_node_set_next(ast, param_tail, param_node)
+            param_tail = param_node
+        }
+
+        if parser_peek(p) == tok_comma() {
+            parser_advance(p)
+        }
+    }
+    parser_match(p, tok_rparen())
+
+    // Return type: -> Type
+    flex ret_type = type_void()
+    if parser_match(p, tok_arrow()) {
+        ret_type = resolve_type_ident(parser_peek_val(p))
+        parser_advance(p) // consume return type
+    }
+
+    // Flow Body: { <stmts> }
+    parser_match(p, tok_lbrace())
+    flex body_head = 0
+    flex body_tail = 0
+
+    while parser_peek(p) != tok_rbrace() && parser_peek(p) != tok_eof() {
+        flex s = parse_statement(p)
+        if s > 0 {
+            if body_head == 0 {
+                body_head = s
+                body_tail = s
+            } else {
+                ast_node_set_next(ast, body_tail, s)
+                body_tail = s
+            }
+        }
+    }
+    parser_match(p, tok_rbrace())
+
+    // Flow declaration node:
+    // val = flow_name_hash
+    // type_tag = ret_type
+    // child1 = param_head
+    // child2 = body_head
+    deliver ast_alloc_node(ast, ast_flow_decl(), flow_name_hash, ret_type, param_head, body_head, 0)
+}
+
+open flow parser_parse_program(p: Int) -> Int {
+    flex ast = mem_read_i64(p, 8)
+    flex decl_head = 0
+    flex decl_tail = 0
+
+    while parser_peek(p) != tok_eof() {
+        // Skip 'bring' statements in self-hosted frontend pass
+        if parser_peek(p) == tok_bring() {
+            parser_advance(p) // consume 'bring'
+            parser_advance(p) // consume module ident
+        } else if parser_peek(p) == tok_open() || parser_peek(p) == tok_flow() {
+            flex flow_node = parse_flow_decl(p)
+            if flow_node > 0 {
+                if decl_head == 0 {
+                    decl_head = flow_node
+                    decl_tail = flow_node
+                } else {
+                    ast_node_set_next(ast, decl_tail, flow_node)
+                    decl_tail = flow_node
+                }
+            }
+        } else {
+            parser_advance(p)
+        }
+    }
+
+    flex root = ast_alloc_node(ast, ast_program(), 0, 0, decl_head, 0, 0)
+    mem_write_i64(ast, 24, root)
+    deliver root
+}

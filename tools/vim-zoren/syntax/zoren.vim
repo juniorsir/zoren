@@ -30,7 +30,7 @@ syn match   zorenNumber    "\<0o[0-7][0-7_]*\>"
 syn match   zorenFloat     "\<[0-9][0-9_]*\.[0-9][0-9_]*\([eE][+-]\=[0-9]\+\)\=\>"
 syn match   zorenNumber    "\<[0-9][0-9_]*\>"
 
-syn match   zorenOperator  "\(==\|!=\|<=\|>=\|<\|>\|&&\|||\|!\|+\|-\|\*\|/\|%\|=\|+=\|-=\|\*=\|/=\|%=\|->\||>\|=>\|::\|\.\.\|\?\?\|\?\)"
+syn match   zorenOperator  "\(==\|!=\|<=\|>=\|<\|>\|&&\|||\|!\|+\|-\|\*\|/\|%\|&\||\||=\|&=\|\^=\|<<=\|>>=\|\^\|\~\|<<\|>>\|=\|+=\|-=\|\*=\|/=\|%=\|->\||>\|=>\|::\|\.\.\|\?\?\|\?\)"
 
 syn match   zorenComment   "//.*$" contains=zorenTodo
 syn match   zorenComment   "#.*$" contains=zorenTodo

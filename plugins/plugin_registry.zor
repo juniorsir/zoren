@@ -1,0 +1,143 @@
+// Zoren Plugin Registry & Capability Sandbox Manager (plugins/plugin_registry.zor)
+// Manages plugin lifecycle states, bitmask capability isolation, and hook dispatch.
+
+bring crypto
+
+open enum PluginCap {
+    None = 0x00,
+    Memory = 0x01,
+    Filesystem = 0x02,
+    Network = 0x04,
+    Crypto = 0x08,
+    Ffi = 0x10,
+    Admin = 0x20
+}
+
+open enum PluginState {
+    Registered = 0,
+    Active = 1,
+    Suspended = 2,
+    Revoked = 3
+}
+
+// Header (32 bytes): [count, capacity, active_hooks, reserved]
+// Slot (64 bytes * 32 = 2048 bytes):
+//   0: name_hash
+//   8: state
+//  16: cap_mask
+//  24: allowed_mask
+//  32: priority
+//  40: hook_mask
+//  48: call_count
+//  56: reserved
+
+open flow reg_create() -> Int {
+    flex hdr = alloc_buffer(32)
+    flex slots = alloc_buffer(32 * 64)
+    mem_write_i64(hdr, 0, 0)     // count
+    mem_write_i64(hdr, 8, 32)    // capacity
+    mem_write_i64(hdr, 16, slots)
+    mem_write_i64(hdr, 24, 0)
+    deliver hdr
+}
+
+open flow reg_destroy(reg: Int) -> Int {
+    if reg == 0 { deliver -1 }
+    flex slots = mem_read_i64(reg, 16)
+    if slots != 0 { free_buffer(slots) }
+    free_buffer(reg)
+    deliver 0
+}
+
+open flow reg_register(reg: Int, name: Text, requested_caps: Int, allowed_caps: Int, priority: Int) -> Int {
+    // Reject if plugin requests capabilities outside its allowed sandbox mask
+    if (requested_caps & ~allowed_caps) != 0 {
+        deliver -1
+    }
+    flex count = mem_read_i64(reg, 0)
+    flex cap = mem_read_i64(reg, 8)
+    if count >= cap { deliver -2 }
+
+    flex slots = mem_read_i64(reg, 16)
+    flex off = count * 64
+    mem_write_i64(slots, off, sys_fast_hash(name))
+    mem_write_i64(slots, off + 8, PluginState::Active)
+    mem_write_i64(slots, off + 16, requested_caps)
+    mem_write_i64(slots, off + 24, allowed_caps)
+    mem_write_i64(slots, off + 32, priority)
+    mem_write_i64(slots, off + 40, 0)
+    mem_write_i64(slots, off + 48, 0)
+    mem_write_i64(reg, 0, count + 1)
+    deliver count
+}
+
+open flow reg_check_cap(reg: Int, slot: Int, cap: Int) -> Bool {
+    flex count = mem_read_i64(reg, 0)
+    if slot < 0 || slot >= count { deliver false }
+    flex slots = mem_read_i64(reg, 16)
+    flex off = slot * 64
+    flex state = mem_read_i64(slots, off + 8)
+    if state != PluginState::Active { deliver false }
+    flex mask = mem_read_i64(slots, off + 16)
+    deliver (mask & cap) == cap
+}
+
+open flow reg_grant_cap(reg: Int, slot: Int, cap: Int) -> Int {
+    flex count = mem_read_i64(reg, 0)
+    if slot < 0 || slot >= count { deliver -1 }
+    flex slots = mem_read_i64(reg, 16)
+    flex off = slot * 64
+    flex allowed = mem_read_i64(slots, off + 24)
+    if (cap & ~allowed) != 0 { deliver -2 }
+    flex mask = mem_read_i64(slots, off + 16)
+    mask |= cap
+    mem_write_i64(slots, off + 16, mask)
+    deliver mask
+}
+
+open flow reg_revoke_cap(reg: Int, slot: Int, cap: Int) -> Int {
+    flex count = mem_read_i64(reg, 0)
+    if slot < 0 || slot >= count { deliver -1 }
+    flex slots = mem_read_i64(reg, 16)
+    flex off = slot * 64
+    flex mask = mem_read_i64(slots, off + 16)
+    mask &= ~cap
+    mem_write_i64(slots, off + 16, mask)
+    deliver mask
+}
+
+open flow reg_subscribe_hook(reg: Int, slot: Int, hook_bit: Int) -> Int {
+    flex count = mem_read_i64(reg, 0)
+    if slot < 0 || slot >= count { deliver -1 }
+    flex slots = mem_read_i64(reg, 16)
+    flex off = slot * 64
+    flex hmask = mem_read_i64(slots, off + 40)
+    hmask |= hook_bit
+    mem_write_i64(slots, off + 40, hmask)
+    deliver hmask
+}
+
+open flow reg_dispatch_hook(reg: Int, hook_bit: Int) -> Int {
+    flex count = mem_read_i64(reg, 0)
+    flex slots = mem_read_i64(reg, 16)
+    flex dispatched = 0
+    for i in 0..count {
+        flex off = i * 64
+        flex state = mem_read_i64(slots, off + 8)
+        flex hmask = mem_read_i64(slots, off + 40)
+        if state == PluginState::Active && (hmask & hook_bit) != 0 {
+            flex calls = mem_read_i64(slots, off + 48)
+            mem_write_i64(slots, off + 48, calls + 1)
+            dispatched += 1
+        }
+    }
+    deliver dispatched
+}
+
+open flow reg_set_state(reg: Int, slot: Int, state: Int) -> Int {
+    flex count = mem_read_i64(reg, 0)
+    if slot < 0 || slot >= count { deliver -1 }
+    flex slots = mem_read_i64(reg, 16)
+    mem_write_i64(slots, (slot * 64) + 8, state)
+    deliver 0
+}

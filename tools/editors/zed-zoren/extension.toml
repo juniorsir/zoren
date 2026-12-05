@@ -1,0 +1,11 @@
+id = "zoren"
+name = "Zoren"
+version = "1.1.0"
+schema_version = 1
+authors = ["Zoren Language Authors <maintainers@zoren.org>"]
+description = "Official Zoren Language extension with syntax highlighting, LSP, and plugin tools"
+repository = "https://github.com/juniorsir/Zoren_lang"
+
+[language_servers.zoren-lsp]
+name = "Zoren LSP"
+language = "Zoren"

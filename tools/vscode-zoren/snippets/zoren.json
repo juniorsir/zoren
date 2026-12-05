@@ -274,5 +274,40 @@
       "}"
     ],
     "description": "Python '@dataclass' alias for Zoren struct model"
+  },
+  "Enum Definition": {
+    "prefix": "enum",
+    "body": [
+      "open enum ${1:Status} {",
+      "    ${2:Pending} = ${3:0},",
+      "    ${4:Active} = ${5:1},",
+      "    ${6:Failed} = ${7:2}",
+      "}"
+    ],
+    "description": "Define a Zoren enumerated constant type"
+  },
+  "Functional Pipeline": {
+    "prefix": "pipe",
+    "body": [
+      "bind ${1:result}: ${2:Int} = ${3:value} |> ${4:transform}(${5:arg})"
+    ],
+    "description": "Chain data transformations using Zoren pipeline operator |>"
+  },
+  "Zoren Enterprise Plugin Template": {
+    "prefix": "plugin",
+    "body": [
+      "// Zoren Plugin: ${1:my_plugin}",
+      "bring text",
+      "",
+      "open enum ${2:MyPlugin}State {",
+      "    Ready = 0,",
+      "    Active = 1",
+      "}",
+      "",
+      "open flow ${1:my_plugin}_init() -> Int {",
+      "    deliver ${2:MyPlugin}State::Ready",
+      "}"
+    ],
+    "description": "Scaffold a Zoren plugin module"
   }
 }

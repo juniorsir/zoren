@@ -1,0 +1,67 @@
+// Zoren Standard Terminal Table & Progress Renderer (std/cli_table.zor)
+// Formats deterministic ASCII/Unicode CLI tables and progress indicators.
+
+bring text
+
+open flow cli_pad_right(s: Text, width: Int) -> Text {
+    flex s_len = length(s)
+    if s_len >= width {
+        deliver str_slice(s, 0, width)
+    }
+    flex res = s
+    flex pad = width - s_len
+    for i in 0..pad {
+        res = str_concat(res, " ")
+    }
+    deliver res
+}
+
+open flow cli_repeat_char(ch: Text, count: Int) -> Text {
+    if count <= 0 { deliver "" }
+    flex res = ""
+    for i in 0..count {
+        res = str_concat(res, ch)
+    }
+    deliver res
+}
+
+open flow cli_table_border(w1: Int, w2: Int, w3: Int) -> Text {
+    flex s = "+"
+    s = str_concat(s, cli_repeat_char("-", w1 + 2))
+    s = str_concat(s, "+")
+    s = str_concat(s, cli_repeat_char("-", w2 + 2))
+    s = str_concat(s, "+")
+    s = str_concat(s, cli_repeat_char("-", w3 + 2))
+    s = str_concat(s, "+")
+    deliver s
+}
+
+open flow cli_table_row3(c1: Text, w1: Int, c2: Text, w2: Int, c3: Text, w3: Int) -> Text {
+    flex s = "| "
+    s = str_concat(s, cli_pad_right(c1, w1))
+    s = str_concat(s, " | ")
+    s = str_concat(s, cli_pad_right(c2, w2))
+    s = str_concat(s, " | ")
+    s = str_concat(s, cli_pad_right(c3, w3))
+    s = str_concat(s, " |")
+    deliver s
+}
+
+open flow cli_progress_bar(current: Int, total: Int, bar_width: Int) -> Text {
+    if total <= 0 || bar_width <= 0 { deliver "[] 0%" }
+    flex clamped = current
+    if clamped < 0 { clamped = 0 }
+    if clamped > total { clamped = total }
+
+    flex filled = (clamped * bar_width) / total
+    flex empty = bar_width - filled
+    flex pct = (clamped * 100) / total
+
+    flex bar = "["
+    bar = str_concat(bar, cli_repeat_char("#", filled))
+    bar = str_concat(bar, cli_repeat_char("-", empty))
+    bar = str_concat(bar, "] ")
+    bar = str_concat(bar, int_to_str(pct))
+    bar = str_concat(bar, "%")
+    deliver bar
+}

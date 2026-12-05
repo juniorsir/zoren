@@ -1,0 +1,85 @@
+// Zoren Role-Based Access Control (RBAC) Policy Engine (plugins/rbac_policy.zor)
+// High-speed bitmask permission authorization for roles and principals.
+
+open enum RbacPerm {
+    None = 0b0000,
+    Read = 0b0001,
+    Write = 0b0010,
+    Execute = 0b0100,
+    Delete = 0b1000,
+    Admin = 0b1111
+}
+
+// Structure: [roles_buf (64 * 16B), users_buf (64 * 16B)]
+open flow rbac_create() -> Int {
+    flex hdr = alloc_buffer(16)
+    flex roles = alloc_buffer(64 * 16)
+    flex users = alloc_buffer(64 * 16)
+    mem_write_i64(hdr, 0, roles)
+    mem_write_i64(hdr, 8, users)
+    deliver hdr
+}
+
+open flow rbac_destroy(hdr: Int) -> Int {
+    if hdr == 0 { deliver -1 }
+    free_buffer(mem_read_i64(hdr, 0))
+    free_buffer(mem_read_i64(hdr, 8))
+    free_buffer(hdr)
+    deliver 0
+}
+
+open flow rbac_define_role(hdr: Int, role_id: Int, perm_mask: Int) -> Int {
+    if role_id < 0 || role_id >= 64 { deliver -1 }
+    flex roles = mem_read_i64(hdr, 0)
+    flex off = role_id * 16
+    mem_write_i64(roles, off, 1) // active
+    mem_write_i64(roles, off + 8, perm_mask)
+    deliver perm_mask
+}
+
+open flow rbac_grant_perm(hdr: Int, role_id: Int, perm: Int) -> Int {
+    if role_id < 0 || role_id >= 64 { deliver -1 }
+    flex roles = mem_read_i64(hdr, 0)
+    flex off = role_id * 16
+    flex cur = mem_read_i64(roles, off + 8)
+    cur |= perm
+    mem_write_i64(roles, off + 8, cur)
+    deliver cur
+}
+
+open flow rbac_revoke_perm(hdr: Int, role_id: Int, perm: Int) -> Int {
+    if role_id < 0 || role_id >= 64 { deliver -1 }
+    flex roles = mem_read_i64(hdr, 0)
+    flex off = role_id * 16
+    flex cur = mem_read_i64(roles, off + 8)
+    cur &= ~perm
+    mem_write_i64(roles, off + 8, cur)
+    deliver cur
+}
+
+open flow rbac_has_perm(hdr: Int, role_id: Int, perm: Int) -> Bool {
+    if role_id < 0 || role_id >= 64 { deliver false }
+    flex roles = mem_read_i64(hdr, 0)
+    flex off = role_id * 16
+    if mem_read_i64(roles, off) == 0 { deliver false }
+    flex mask = mem_read_i64(roles, off + 8)
+    deliver (mask & perm) == perm
+}
+
+open flow rbac_assign_user_role(hdr: Int, user_id: Int, role_id: Int) -> Int {
+    if user_id < 0 || user_id >= 64 || role_id < 0 || role_id >= 64 { deliver -1 }
+    flex users = mem_read_i64(hdr, 8)
+    flex off = user_id * 16
+    mem_write_i64(users, off, 1) // bound
+    mem_write_i64(users, off + 8, role_id)
+    deliver 0
+}
+
+open flow rbac_authorize_user(hdr: Int, user_id: Int, required_perm: Int) -> Bool {
+    if user_id < 0 || user_id >= 64 { deliver false }
+    flex users = mem_read_i64(hdr, 8)
+    flex off = user_id * 16
+    if mem_read_i64(users, off) == 0 { deliver false }
+    flex role_id = mem_read_i64(users, off + 8)
+    deliver rbac_has_perm(hdr, role_id, required_perm)
+}

@@ -1,0 +1,99 @@
+// Zoren Lightweight YAML Configuration Parser (plugins/yaml_config.zor)
+// Parses indentation-scoped YAML keys (e.g. "server.port") and flat key: value mappings.
+
+bring text
+bring crypto
+
+open flow yaml_count_indent(raw: Text) -> Int {
+    flex n = length(raw)
+    flex i = 0
+    repeat while i < n {
+        flex ch = str_slice(raw, i, 1)
+        if !constant_time_compare(ch, " ") {
+            deliver i
+        }
+        i = i + 1
+    }
+    deliver n
+}
+
+open flow yaml_get_raw(src: Text, key_path: Text) -> Text {
+    flex dot = str_find(key_path, ".")
+    flex target_section = ""
+    flex target_key = key_path
+    if dot > 0 {
+        target_section = str_slice(key_path, 0, dot)
+        target_key = str_slice(key_path, dot + 1, length(key_path) - (dot + 1))
+    }
+
+    flex n = length(src)
+    flex i = 0
+    flex in_section = false
+    if length(target_section) == 0 {
+        in_section = true
+    }
+
+    repeat while i < n {
+        flex rest = str_slice(src, i, n - i)
+        flex nl = str_find(rest, "\n")
+        flex line_len = n - i
+        if nl >= 0 { line_len = nl }
+        flex raw_line = str_slice(src, i, line_len)
+        i = i + line_len + 1
+
+        flex trimmed = str_trim(raw_line)
+        if length(trimmed) == 0 || starts_with(trimmed, "#") {
+            continue
+        }
+
+        flex indent = yaml_count_indent(raw_line)
+        flex colon = str_find(trimmed, ":")
+        if colon <= 0 { continue }
+
+        flex k = str_trim(str_slice(trimmed, 0, colon))
+        flex v = str_trim(str_slice(trimmed, colon + 1, length(trimmed) - (colon + 1)))
+
+        if length(target_section) > 0 {
+            if indent == 0 {
+                if constant_time_compare(k, target_section) && length(v) == 0 {
+                    in_section = true
+                } else {
+                    in_section = false
+                }
+                continue
+            }
+            if in_section && indent > 0 && constant_time_compare(k, target_key) {
+                deliver v
+            }
+        } else {
+            if indent == 0 && constant_time_compare(k, target_key) && length(v) > 0 {
+                deliver v
+            }
+        }
+    }
+    deliver ""
+}
+
+open flow yaml_get_str(src: Text, key_path: Text, default_val: Text) -> Text {
+    flex v = yaml_get_raw(src, key_path)
+    if length(v) == 0 { deliver default_val }
+    if length(v) >= 2 {
+        if (starts_with(v, "\"") && ends_with(v, "\"")) || (starts_with(v, "'") && ends_with(v, "'")) {
+            deliver str_slice(v, 1, length(v) - 2)
+        }
+    }
+    deliver v
+}
+
+open flow yaml_get_int(src: Text, key_path: Text, default_val: Int) -> Int {
+    flex v = yaml_get_raw(src, key_path)
+    if length(v) == 0 { deliver default_val }
+    deliver to_int(v)
+}
+
+open flow yaml_get_bool(src: Text, key_path: Text, default_val: Bool) -> Bool {
+    flex v = str_lower(yaml_get_raw(src, key_path))
+    if constant_time_compare(v, "true") || constant_time_compare(v, "yes") { deliver true }
+    if constant_time_compare(v, "false") || constant_time_compare(v, "no") { deliver false }
+    deliver default_val
+}

@@ -1,0 +1,88 @@
+// Zoren Standard TOML Configuration Parser Module (std/toml_parser.zor)
+// Parses [section] headers, comments (#), string/int/bool key-value pairs cleanly.
+
+bring text
+
+open flow toml_get_raw(toml_src: Text, section: Text, key: Text) -> Text {
+    flex n = length(toml_src)
+    flex i = 0
+    flex in_target_section = false
+    if length(section) == 0 {
+        in_target_section = true
+    }
+
+    repeat while i < n {
+        // Find end of current line
+        flex rest = str_slice(toml_src, i, n - i)
+        flex nl = str_find(rest, "\n")
+        flex line_len = n - i
+        if nl >= 0 {
+            line_len = nl
+        }
+        flex raw_line = str_slice(toml_src, i, line_len)
+        flex line = str_trim(raw_line)
+        i = i + line_len + 1
+
+        if length(line) == 0 { continue }
+        if starts_with(line, "#") { continue }
+
+        // Check [section] header
+        if starts_with(line, "[") && ends_with(line, "]") {
+            flex sec_name = str_trim(str_slice(line, 1, length(line) - 2))
+            if constant_time_compare(sec_name, section) {
+                in_target_section = true
+            } else {
+                in_target_section = false
+            }
+            continue
+        }
+
+        if in_target_section {
+            flex eq_pos = str_find(line, "=")
+            if eq_pos > 0 {
+                flex k_part = str_trim(str_slice(line, 0, eq_pos))
+                if constant_time_compare(k_part, key) {
+                    flex v_raw = str_trim(str_slice(line, eq_pos + 1, length(line) - (eq_pos + 1)))
+                    // Strip inline comment outside quotes if unquoted
+                    if !starts_with(v_raw, "\"") && !starts_with(v_raw, "'") {
+                        flex hash_pos = str_find(v_raw, "#")
+                        if hash_pos >= 0 {
+                            v_raw = str_trim(str_slice(v_raw, 0, hash_pos))
+                        }
+                    }
+                    deliver v_raw
+                }
+            }
+        }
+    }
+    deliver ""
+}
+
+open flow toml_has_key(toml_src: Text, section: Text, key: Text) -> Bool {
+    flex v = toml_get_raw(toml_src, section, key)
+    deliver length(v) > 0
+}
+
+open flow toml_get_str(toml_src: Text, section: Text, key: Text, default_val: Text) -> Text {
+    flex v = toml_get_raw(toml_src, section, key)
+    if length(v) == 0 { deliver default_val }
+    if length(v) >= 2 {
+        if (starts_with(v, "\"") && ends_with(v, "\"")) || (starts_with(v, "'") && ends_with(v, "'")) {
+            deliver str_slice(v, 1, length(v) - 2)
+        }
+    }
+    deliver v
+}
+
+open flow toml_get_int(toml_src: Text, section: Text, key: Text, default_val: Int) -> Int {
+    flex v = toml_get_raw(toml_src, section, key)
+    if length(v) == 0 { deliver default_val }
+    deliver to_int(v)
+}
+
+open flow toml_get_bool(toml_src: Text, section: Text, key: Text, default_val: Bool) -> Bool {
+    flex v = str_lower(toml_get_raw(toml_src, section, key))
+    if constant_time_compare(v, "true") { deliver true }
+    if constant_time_compare(v, "false") { deliver false }
+    deliver default_val
+}

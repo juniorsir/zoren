@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zoren Language — Pythonic Simplicity. Bare-Metal Speed.</title>
+<meta name="description" content="Zoren compiles Python-clean code directly to hardened AArch64 native machine code and WebAssembly with 101+ built-in plugins.">
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0f172a;
+    --card: #131d33;
+    --border: #233252;
+    --accent: #38bdf8;
+    --accent2: #a855f7;
+    --green: #34d399;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .logo { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.02em; display: flex; align-items: center; gap: 0.5rem; }
+  .nav { display: flex; gap: 1.25rem; font-size: 0.95rem; color: var(--muted); }
+  .hero { padding: 4.5rem 0 3rem; text-align: center; }
+  .pill {
+    display: inline-block; padding: 0.3rem 0.85rem; border-radius: 999px;
+    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+    color: var(--accent); font-size: 0.82rem; font-weight: 600; margin-bottom: 1.25rem;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.12; margin: 0 0 1rem;
+    background: linear-gradient(135deg, #ffffff 30%, #38bdf8 75%, #c084fc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { max-width: 680px; margin: 0 auto 2rem; color: var(--muted); font-size: 1.12rem; }
+  .install-box {
+    max-width: 720px; margin: 0 auto 1.5rem; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 1rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88rem;
+  }
+  .install-box code { overflow-x: auto; white-space: nowrap; color: #e2e8f0; }
+  .btn {
+    background: var(--accent); color: #04101f; border: none; border-radius: 8px;
+    padding: 0.5rem 0.9rem; font-weight: 700; cursor: pointer; font-size: 0.85rem; flex-shrink: 0;
+  }
+  .btn:hover { opacity: 0.9; }
+  .cta-row { display: flex; gap: 0.9rem; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem; }
+  .btn-outline {
+    border: 1px solid var(--border); color: var(--text); background: var(--card);
+    padding: 0.65rem 1.2rem; border-radius: 9px; font-weight: 600; font-size: 0.92rem;
+  }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem; margin: 2.5rem 0;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.1rem; text-align: center;
+  }
+  .stat strong { display: block; font-size: 1.65rem; color: var(--accent); }
+  .stat span { font-size: 0.86rem; color: var(--muted); }
+  section { padding: 2.5rem 0; }
+  h2 { font-size: 1.65rem; margin-bottom: 1rem; }
+  .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .tab {
+    background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+    padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.86rem;
+  }
+  .tab.active { background: var(--accent); color: #051324; border-color: var(--accent); }
+  pre.code {
+    background: #0b1120; border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.2rem; overflow-x: auto; font-family: ui-monospace, monospace; font-size: 0.9rem;
+    margin: 0;
+  }
+  .out-box {
+    margin-top: 0.75rem; background: #071915; border: 1px solid #14532d;
+    border-radius: 10px; padding: 0.8rem 1rem; font-family: ui-monospace, monospace;
+    font-size: 0.86rem; color: var(--green);
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem; }
+  .card h3 { margin-top: 0; font-size: 1.05rem; color: #fff; }
+  .card p { margin-bottom: 0; color: var(--muted); font-size: 0.92rem; }
+  .bar-row { margin-bottom: 0.85rem; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.25rem; }
+  .bar-track { background: #1e293b; border-radius: 999px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  footer {
+    border-top: 1px solid var(--border); margin-top: 3rem; padding: 2rem 0;
+    text-align: center; color: var(--muted); font-size: 0.88rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">⚡ Zoren</div>
+    <nav class="nav">
+      <a href="#examples">Examples</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#plugins">Plugins</a>
+      <a href="https://github.com/juniorsir/zoren">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <span class="pill">v1.0.0 Production • AArch64 Native &amp; WebAssembly • MIT License</span>
+    <h1>Write like Python.<br>Run at bare-metal speed.</h1>
+    <p class="subtitle">
+      Zoren is an ultra-fast compiled systems language with zero-boilerplate scripts,
+      interactive REPL, 101+ built-in enterprise plugins, and zero-GC Chamber memory.
+    </p>
+
+    <div class="install-box">
+      <code id="install-cmd">curl -sSL https://raw.githubusercontent.com/juniorsir/zoren/master/install.sh | bash</code>
+      <button class="btn" onclick="copyInstall()">Copy</button>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn-outline" href="https://github.com/juniorsir/zoren">★ Star on GitHub</a>
+      <a class="btn-outline" href="https://github.com/juniorsir/zoren/blob/master/docs/TUTORIAL.md">Read the Tutorial</a>
+      <a class="btn-outline" href="https://github.com/juniorsir/zoren/blob/master/docs/standard-library/README.md">Browse 101+ Modules</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><strong>41.6x</strong><span>Faster than Python (fib 38)</span></div>
+      <div class="stat"><strong>101+</strong><span>Zero-dep Native Plugins</span></div>
+      <div class="stat"><strong>300 / 300</strong><span>Automated Tests Passing</span></div>
+      <div class="stat"><strong>6 Editors</strong><span>VS Code, Neovim, Zed, Helix, Vim, Sublime</span></div>
+    </div>
+  </section>
+
+  <section id="examples">
+    <h2>Interactive Showcase</h2>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab(0, this)">Zero-Boilerplate Script</button>
+      <button class="tab" onclick="showTab(1, this)">Pipelines &amp; Enums</button>
+      <button class="tab" onclick="showTab(2, this)">HTTP + SQL Plugin</button>
+      <button class="tab" onclick="showTab(3, this)">Interactive REPL</button>
+    </div>
+    <pre class="code" id="code-view"></pre>
+    <div class="out-box" id="out-view"></div>
+  </section>
+
+  <section id="benchmarks">
+    <h2>Bare-Metal Performance (Collatz 1,000,000 — Lower is Faster)</h2>
+    <div class="card">
+      <div class="bar-row">
+        <div class="bar-label"><span><strong>Zoren Native (-O3)</strong></span><span>426.99 ms (69.8x vs Python)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 14%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Rust (-O3)</span><span>445.81 ms</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 15%; opacity: 0.75"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>C++ Clang (-O3)</span><span>501.43 ms</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 17%; opacity: 0.65"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Node.js (V8)</span><span>3,677.20 ms</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 45%; background: #64748b"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Python 3.14</span><span>29,804.18 ms</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width: 100%; background: #475569"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="plugins">
+    <h2>Built-In Ecosystem &amp; Developer Support</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Plugin CLI &amp; Sandboxing</h3>
+        <p>Run <code>zoren plugin list</code>, <code>info</code>, <code>search</code>, or <code>verify --all</code> across 101+ capability-audited plugins.</p>
+      </div>
+      <div class="card">
+        <h3>Full LSP IntelliSense</h3>
+        <p>Built-in <code>zoren lsp</code> provides diagnostics, autocomplete, hover types, document symbols, and go-to-definition.</p>
+      </div>
+      <div class="card">
+        <h3>WebAssembly Ready</h3>
+        <p>Compile directly to compact <code>.wasm</code> + HTML runner in one command via <code>zoren web app.zor --serve</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Hardened Binaries</h3>
+        <p>Produces standalone native ELF executables with Stack Canaries (SSP), ASLR/PIE, Full RELRO, NX, and PAC/BTI.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Built for developers who want speed without friction • MIT License • <a href="https://github.com/juniorsir/zoren">github.com/juniorsir/zoren</a>
+  </footer>
+</div>
+
+<script>
+const snippets = [
+  {
+    code: `// hello.zor — No main() boilerplate needed!\nbind name = "Zoren"\nbind year = 2026\nprintln("Welcome to {name} ({year})!")`,
+    out: `$ zoren run hello.zor\nWelcome to Zoren (2026)!`
+  },
+  {
+    code: `enum Role { Guest = 1, Admin = 0x07 }\n\nflow double(x: Int) -> Int { deliver x * 2 }\n\nbind score = 21 |> double()\nbind perms = Role::Admin & 0b0101\nprintln("score={score}, masked_perms={perms}")`,
+    out: `$ zoren run pipeline.zor\nscore=42, masked_perms=5`
+  },
+  {
+    code: `bring http_router\nbring sql_query_builder\n\nbind q = sql_select("users", "id, name")\n    |> sql_where_eq("status", "active")\n    |> sql_limit(10)\nprintln(q)`,
+    out: `$ zoren run api.zor\nSELECT id, name FROM users WHERE status = 'active' LIMIT 10`
+  },
+  {
+    code: `zoren> x = 21\nzoren> x * 2\nzoren> 4 |> abs()\nzoren> :plugins`,
+    out: `✓ x: Int = 21\n=> [Int]: 42\n=> [Int]: 4\n▲ Zoren Plugins (101 available): actor_system, http_router, raft_consensus...`
+  }
+];
+
+function showTab(i, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('code-view').textContent = snippets[i].code;
+  document.getElementById('out-view').textContent = snippets[i].out;
+}
+function copyInstall() {
+  const txt = document.getElementById('install-cmd').textContent;
+  navigator.clipboard.writeText(txt);
+}
+showTab(0, document.querySelector('.tab'));
+</script>
+</body>
+</html>

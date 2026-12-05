@@ -24,6 +24,22 @@ flow is_alnum(ch: Text) -> Bool {
     deliver index_of(chars, ch) >= 0
 }
 
+open flow hash_string(s: Text) -> Int {
+    flex alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789"
+    flex h = 5381
+    flex k = 0
+    flex len = str_len(s)
+    while k < len {
+        flex ch = char_at(s, k)
+        flex idx = index_of(alphabet, ch)
+        flex code = 0
+        if idx >= 0 { code = idx + 1 }
+        h = ((h * 31) + code) % 2147483647
+        k = k + 1
+    }
+    deliver h
+}
+
 // Token Types
 open flow tok_eof() -> Int { deliver 0 }
 open flow tok_flow() -> Int { deliver 1 }
@@ -199,13 +215,7 @@ open flow lexer_tokenize(lexer: Int, src: Text) -> Int {
             } else if constant_time_compare(ident, "model") {
                 lexer_emit(lexer, tok_model(), 0, line)
             } else {
-                flex h = 2166136261
-                flex k = 0
-                flex id_len = str_len(ident)
-                while k < id_len {
-                    h = (h * 16777619) + str_len(char_at(ident, k))
-                    k = k + 1
-                }
+                flex h = hash_string(ident)
                 lexer_emit(lexer, tok_ident(), h, line)
             }
         } else {

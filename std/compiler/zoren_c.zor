@@ -1,16 +1,12 @@
 // Zoren Self-Hosted Compiler Core (std/compiler/zoren_c.zor)
 // Autonomous compiler engine written in 100% native Zoren.
-// Implements frontend lexical analysis, AST parsing, and AArch64 code generation.
+// Implements full lexical analysis, AST parsing, static typechecking, and AArch64 code generation.
 
 bring lexer
+bring parser
+bring typechecker
 bring codegen_aarch64
 bring sys
-
-// Compiler Report (32 bytes):
-// [0..8]:   tokens_count
-// [8..16]:  instructions_emitted
-// [16..24]: bytes_generated
-// [24..32]: status_code (0 = success)
 
 open flow zoren_c_compile_source(src: Text, cb: Int) -> Int {
     flex lexer = lexer_create(512)
@@ -21,34 +17,48 @@ open flow zoren_c_compile_source(src: Text, cb: Int) -> Int {
         deliver 0 - 1 // Empty source error
     }
 
-    flex t0 = lexer_token_type(lexer, 0)
-    if t0 != tok_flow() {
+    flex ast = ast_create(512)
+    flex p = parser_create(ast, lexer)
+    flex root = parser_parse_program(p)
+
+    if root <= 0 {
+        parser_destroy(p)
+        ast_destroy(ast)
         lexer_destroy(lexer)
-        deliver 0 - 2 // Expected 'flow'
+        deliver 0 - 2 // AST parse failure
     }
 
-    flex t1 = lexer_token_type(lexer, 1) // flow name
-    flex t2 = lexer_token_type(lexer, 2) // '('
-    flex t3 = lexer_token_type(lexer, 3) // ')'
-    flex t4 = lexer_token_type(lexer, 4) // '->'
-    flex t5 = lexer_token_type(lexer, 5) // return type (Int)
-    flex t6 = lexer_token_type(lexer, 6) // '{'
-    flex t7 = lexer_token_type(lexer, 7) // 'deliver'
-
-    if t2 != tok_lparen() || t3 != tok_rparen() || t4 != tok_arrow() || t6 != tok_lbrace() || t7 != tok_deliver() {
+    // Semantic Typechecking Pass
+    flex tc_status = typechecker_check_program(ast, root)
+    if tc_status != tc_ok() {
+        parser_destroy(p)
+        ast_destroy(ast)
         lexer_destroy(lexer)
-        deliver 0 - 3 // Syntax error in flow declaration
+        deliver tc_status // Typecheck failure (< 0)
     }
 
+    // Code Generation Pass
+    // Find entrypoint flow (main or first flow)
+    flex decl = ast_node_child1(ast, root)
     flex ret_val = 0
-    flex t8 = lexer_token_type(lexer, 8)
-    if t8 == tok_int() {
-        ret_val = lexer_token_val(lexer, 8)
+    if decl > 0 && ast_node_kind(ast, decl) == ast_flow_decl() {
+        flex body_stmt = ast_node_child2(ast, decl)
+        while body_stmt > 0 {
+            if ast_node_kind(ast, body_stmt) == ast_stmt_deliver() {
+                flex expr = ast_node_child1(ast, body_stmt)
+                if ast_node_kind(ast, expr) == ast_expr_lit_int() {
+                    ret_val = ast_node_val(ast, expr)
+                }
+            }
+            body_stmt = ast_node_next(ast, body_stmt)
+        }
     }
 
     // Synthesize native AArch64 machine instructions
     compile_mini_flow(cb, ret_val)
 
+    parser_destroy(p)
+    ast_destroy(ast)
     lexer_destroy(lexer)
     deliver 0 // Successful self-hosted compilation
 }

@@ -1,0 +1,64 @@
+// Zoren HMAC-SHA256 Webhook Signer & Replay-Protected Verifier (plugins/webhook_verifier.zor)
+// Signs and verifies webhook payloads with timestamp replay protection and constant-time MAC validation.
+
+bring crypto
+bring text
+
+open enum WebhookVerifyStatus {
+    Valid = 0,
+    MalformedHeader = 1,
+    ExpiredTimestamp = 2,
+    SignatureMismatch = 3
+}
+
+open flow webhook_sign(secret: Text, timestamp: Int, payload: Text) -> Text {
+    flex ts_str = int_to_str(timestamp)
+    flex signed_payload = str_concat(ts_str, str_concat(".", payload))
+    flex mac = sys_hmac_sha256_hex(secret, signed_payload)
+    flex hdr = str_concat("t=", ts_str)
+    hdr = str_concat(hdr, ",v1=")
+    deliver str_concat(hdr, mac)
+}
+
+open flow webhook_extract_ts(sig_header: Text) -> Int {
+    flex t_pos = str_find(sig_header, "t=")
+    if t_pos < 0 { deliver -1 }
+    flex rest = str_slice(sig_header, t_pos + 2, length(sig_header) - (t_pos + 2))
+    flex comma = str_find(rest, ",")
+    if comma >= 0 {
+        rest = str_slice(rest, 0, comma)
+    }
+    deliver to_int(str_trim(rest))
+}
+
+open flow webhook_extract_v1(sig_header: Text) -> Text {
+    flex v_pos = str_find(sig_header, "v1=")
+    if v_pos < 0 { deliver "" }
+    flex rest = str_slice(sig_header, v_pos + 3, length(sig_header) - (v_pos + 3))
+    flex comma = str_find(rest, ",")
+    if comma >= 0 {
+        rest = str_slice(rest, 0, comma)
+    }
+    deliver str_trim(rest)
+}
+
+open flow webhook_verify(secret: Text, sig_header: Text, payload: Text, now_ts: Int, tolerance_sec: Int) -> Int {
+    flex ts = webhook_extract_ts(sig_header)
+    flex v1 = webhook_extract_v1(sig_header)
+    if ts <= 0 || length(v1) == 0 {
+        deliver WebhookVerifyStatus::MalformedHeader
+    }
+
+    flex age = now_ts - ts
+    if age < 0 { age = 0 - age }
+    if tolerance_sec > 0 && age > tolerance_sec {
+        deliver WebhookVerifyStatus::ExpiredTimestamp
+    }
+
+    flex signed_payload = str_concat(int_to_str(ts), str_concat(".", payload))
+    flex expected_mac = sys_hmac_sha256_hex(secret, signed_payload)
+    if constant_time_compare(v1, expected_mac) {
+        deliver WebhookVerifyStatus::Valid
+    }
+    deliver WebhookVerifyStatus::SignatureMismatch
+}

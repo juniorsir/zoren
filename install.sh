@@ -1,45 +1,36 @@
 #!/usr/bin/env bash
 # Zoren Production Installer
-# Downloads and installs the latest official Zoren compiler binary for your architecture.
+# Downloads and installs the latest official Zoren compiler binary, stdlib, and plugins.
 
 set -euo pipefail
 
-REPO="juniorsir/zoren"
-VERSION="v1.0.0"
+REPO="${ZOREN_REPO:-juniorsir/zoren}"
+VERSION="${ZOREN_VERSION:-v1.0.0}"
 
 echo "=========================================================="
-echo "  🔱 Installing Zoren Language Toolchain (${VERSION})"
+echo "  ⚡ Installing Zoren Language Toolchain (${VERSION})"
 echo "=========================================================="
 
-# 1. Detect Operating System & Architecture
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 
 case "${ARCH}" in
-    x86_64|amd64)
-        TARGET_ARCH="x86_64"
-        ;;
-    aarch64|arm64)
-        TARGET_ARCH="aarch64"
-        ;;
+    x86_64|amd64) TARGET_ARCH="x86_64" ;;
+    aarch64|arm64) TARGET_ARCH="aarch64" ;;
     *)
-        echo "❌ Error: Unsupported architecture: ${ARCH}"
-        echo "Supported architectures: aarch64 (ARM64), x86_64 (AMD64)"
+        echo "❌ Unsupported architecture: ${ARCH} (supported: aarch64, x86_64)"
         exit 1
         ;;
 esac
 
 case "${OS}" in
-    linux)
-        TARGET_OS="linux"
-        ;;
+    linux) TARGET_OS="linux" ;;
     darwin)
         TARGET_OS="macos"
         TARGET_ARCH="arm64"
         ;;
     *)
-        echo "❌ Error: Unsupported operating system: ${OS}"
-        echo "Supported platforms: Linux (aarch64/x86_64), macOS (arm64)"
+        echo "❌ Unsupported OS: ${OS} (supported: Linux, macOS)"
         exit 1
         ;;
 esac
@@ -47,50 +38,65 @@ esac
 TARBALL="zoren-${VERSION}-${TARGET_OS}-${TARGET_ARCH}.tar.gz"
 DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${VERSION}/${TARBALL}"
 
-# 2. Determine Installation Target Directory
-if [ -n "${PREFIX:-}" ] && [ -d "${PREFIX}/bin" ]; then
-    INSTALL_DIR="${PREFIX}/bin"
+if [ -n "${PREFIX:-}" ]; then
+    INSTALL_BASE="${PREFIX}"
 elif [ -w "/usr/local/bin" ]; then
-    INSTALL_DIR="/usr/local/bin"
+    INSTALL_BASE="/usr/local"
 elif sudo -n true 2>/dev/null; then
-    INSTALL_DIR="/usr/local/bin"
+    INSTALL_BASE="/usr/local"
     USE_SUDO="true"
 else
-    INSTALL_DIR="${HOME}/.local/bin"
-    mkdir -p "${INSTALL_DIR}"
+    INSTALL_BASE="${HOME}/.local"
 fi
 
-echo "--> Target Platform: ${TARGET_OS}-${TARGET_ARCH}"
-echo "--> Install Directory: ${INSTALL_DIR}"
-echo "--> Downloading: ${DOWNLOAD_URL}"
+BIN_DIR="${INSTALL_BASE}/bin"
+SHARE_DIR="${INSTALL_BASE}/share/zoren"
+ZOREN_HOME="${HOME}/.zoren"
 
-# 3. Download and Extract Archive
+echo "--> Platform    : ${TARGET_OS}-${TARGET_ARCH}"
+echo "--> Install Bin : ${BIN_DIR}/zoren"
+echo "--> Downloading : ${DOWNLOAD_URL}"
+
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
 curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${TARBALL}"
 tar -xzf "${TMP_DIR}/${TARBALL}" -C "${TMP_DIR}"
 
-if [ "${USE_SUDO:-false}" = "true" ]; then
-    sudo cp "${TMP_DIR}/bin/zoren" "${INSTALL_DIR}/zoren"
-    sudo chmod +x "${INSTALL_DIR}/zoren"
-else
-    cp "${TMP_DIR}/bin/zoren" "${INSTALL_DIR}/zoren"
-    chmod +x "${INSTALL_DIR}/zoren"
+# Support both flat archives (./bin/zoren) and nested archives (./zoren-v1.0.0-.../bin/zoren)
+PKG_ROOT="${TMP_DIR}"
+if [ -d "${TMP_DIR}/zoren-${VERSION}-${TARGET_OS}-${TARGET_ARCH}" ]; then
+    PKG_ROOT="${TMP_DIR}/zoren-${VERSION}-${TARGET_OS}-${TARGET_ARCH}"
+fi
+
+run_priv() {
+    if [ "${USE_SUDO:-false}" = "true" ]; then
+        sudo "$@"
+    else
+        "$@"
+    fi
+}
+
+run_priv mkdir -p "${BIN_DIR}" "${SHARE_DIR}/std" "${SHARE_DIR}/plugins"
+run_priv cp "${PKG_ROOT}/bin/zoren" "${BIN_DIR}/zoren"
+run_priv chmod +x "${BIN_DIR}/zoren"
+
+if [ -d "${PKG_ROOT}/std" ]; then
+    run_priv cp -r "${PKG_ROOT}/std/." "${SHARE_DIR}/std/"
+    mkdir -p "${ZOREN_HOME}/std"
+    cp -r "${PKG_ROOT}/std/." "${ZOREN_HOME}/std/"
+fi
+
+if [ -d "${PKG_ROOT}/plugins" ]; then
+    run_priv cp -r "${PKG_ROOT}/plugins/." "${SHARE_DIR}/plugins/"
+    mkdir -p "${ZOREN_HOME}/plugins"
+    cp -r "${PKG_ROOT}/plugins/." "${ZOREN_HOME}/plugins/"
 fi
 
 echo ""
-echo "✅ Installation completed successfully!"
-echo "   Binary path: ${INSTALL_DIR}/zoren"
-
+echo "✅ Zoren ${VERSION} installed successfully!"
+echo "   Run 'zoren' to launch the interactive REPL, or 'zoren --help' for quick commands."
 if ! command -v zoren >/dev/null 2>&1; then
-    echo "⚠️ Note: ${INSTALL_DIR} is not currently in your PATH."
-    echo "   Add it with: export PATH=\"${INSTALL_DIR}:\$PATH\""
-else
-    "${INSTALL_DIR}/zoren" --version
+    echo "⚠️ Add ${BIN_DIR} to PATH: export PATH=\"${BIN_DIR}:\$PATH\""
 fi
-
-echo "=========================================================="
-echo "  Explore modules and guides: https://github.com/juniorsir/zoren"
-echo "  Join the community: https://github.com/juniorsir/zoren/discussions"
 echo "=========================================================="
