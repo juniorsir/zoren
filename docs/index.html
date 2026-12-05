@@ -3,24 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zoren v4.7.5 — Fast Dataflow Systems Language</title>
-<meta name="description" content="Zoren compiles Python-clean scripts with flow, bind/flex, post(...), and |> pipelines into hardened AArch64 and WebAssembly binaries with 101+ built-in plugins.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300e5c3'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23050811'/%3E%3Cpolygon points='32,8 56,52 38,52 32,39 26,52 8,52' fill='url(%23g)'/%3E%3C/svg%3E">
+<title>Zoren (v4.7.5) — Systems Language for AArch64 &amp; WebAssembly</title>
+<meta name="description" content="Zoren is a statically typed compiled systems language using flow, bind/flex, post(...), and |> pipelines targeting hardened AArch64 and WebAssembly.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0d12' stroke='%2327303f' stroke-width='2'/%3E%3Cpolygon points='32,10 54,50 38,50 32,37 26,50 10,50' fill='%23f59e0b'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #050811;
-    --glass: rgba(14, 21, 37, 0.56);
-    --glass-strong: rgba(10, 16, 29, 0.78);
-    --glass-tint: rgba(0, 229, 195, 0.08);
-    --rim: rgba(255, 255, 255, 0.12);
-    --rim-top: rgba(255, 255, 255, 0.22);
-    --rim-accent: rgba(0, 229, 195, 0.55);
-    --teal: #00e5c3;
-    --cyan: #38bdf8;
+    --bg: #080a0e;
+    --surface: rgba(16, 20, 28, 0.72);
+    --surface-solid: #0f131b;
+    --surface-hover: rgba(24, 30, 42, 0.84);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.2);
     --amber: #f59e0b;
-    --violet: #a78bfa;
-    --text: #f8fafc;
-    --muted: #94a3b8;
+    --emerald: #10b981;
+    --sky: #38bdf8;
+    --text: #f4f4f5;
+    --muted: #9ca3af;
+    --dim: #6b7280;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   * { box-sizing: border-box; }
@@ -29,555 +28,509 @@
     margin: 0;
     overflow-x: hidden;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
     color: var(--text);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-
-  /* Layered Liquid Mesh Backdrop */
-  .mesh {
-    position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-    background:
-      radial-gradient(65% 50% at 10% 0%, rgba(0, 229, 195, 0.16), transparent 65%),
-      radial-gradient(55% 45% at 92% 8%, rgba(56, 189, 248, 0.14), transparent 60%),
-      radial-gradient(60% 50% at 75% 85%, rgba(167, 139, 250, 0.11), transparent 65%),
-      radial-gradient(50% 40% at 15% 75%, rgba(245, 158, 11, 0.08), transparent 60%);
+  a { color: var(--amber); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; color: #e5e7eb;
+    background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.1rem 0.38rem; border-radius: 5px;
   }
-  .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.34; }
-  .orb-a { width: 380px; height: 380px; top: -60px; left: -90px; background: #00e5c3; }
-  .orb-b { width: 340px; height: 340px; top: 38%; right: -100px; background: #38bdf8; }
-  .orb-c { width: 320px; height: 320px; bottom: -40px; left: 25%; background: #a78bfa; opacity: 0.24; }
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 1.2rem; }
 
-  a { color: var(--teal); text-decoration: none; }
-  a:hover { text-decoration: none; }
-  code { font-family: var(--mono); font-size: 0.88em; color: var(--teal); background: rgba(0, 229, 195, 0.1); padding: 0.12rem 0.42rem; border-radius: 6px; }
-  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 1.15rem; }
-
-  /* Reusable Frosted Glass Surface */
-  .glass-box {
-    background: linear-gradient(155deg, rgba(22, 33, 56, 0.56), rgba(10, 15, 28, 0.62));
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
-    border: 1px solid var(--rim);
-    border-top-color: var(--rim-top);
-    border-radius: 20px;
-    box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  /* Frosted Technical Surface */
+  .panel {
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-top-color: rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.7);
   }
-  .glass-box:hover {
-    border-color: rgba(0, 229, 195, 0.38);
-    box-shadow: 0 28px 55px -20px rgba(0, 229, 195, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  }
+  .panel-interactive { transition: border-color 0.16s ease, background 0.16s ease; }
+  .panel-interactive:hover { border-color: var(--border-strong); background: var(--surface-hover); }
 
-  /* Compact Sticky Navbar */
+  /* Header */
   .topbar {
-    position: sticky; top: 0; z-index: 60;
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    background: rgba(5, 8, 17, 0.72);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(8, 10, 14, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
   }
   .topbar-inner {
-    display: flex; align-items: center; justify-content: space-between;
-    height: 60px; gap: 0.75rem;
+    height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 0.9rem;
   }
   .brand {
-    display: inline-flex; align-items: center; gap: 0.55rem; color: #fff;
-    font-weight: 800; font-size: 1.12rem; letter-spacing: -0.02em; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    color: var(--text); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; flex-shrink: 0;
   }
-  .ver-pill {
-    font-size: 0.68rem; font-weight: 800; padding: 0.14rem 0.5rem; border-radius: 999px;
-    background: rgba(0, 229, 195, 0.13); border: 1px solid rgba(0, 229, 195, 0.36); color: var(--teal);
+  .brand:hover { text-decoration: none; }
+  .ver-tag {
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: var(--amber);
+    background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 0.1rem 0.45rem; border-radius: 5px;
   }
   .nav {
-    display: flex; align-items: center; gap: 1.1rem; font-size: 0.86rem; font-weight: 500;
+    display: flex; align-items: center; gap: 1.15rem; font-size: 0.85rem;
     overflow-x: auto; scrollbar-width: none;
   }
   .nav::-webkit-scrollbar { display: none; }
-  .nav a { color: var(--muted); white-space: nowrap; transition: color 0.15s; }
-  .nav a:hover { color: #fff; }
-  .nav-cta {
-    padding: 0.38rem 0.85rem; border-radius: 999px; font-weight: 700; font-size: 0.8rem;
-    background: rgba(0, 229, 195, 0.14); border: 1px solid rgba(0, 229, 195, 0.42);
-    color: #fff !important; flex-shrink: 0;
+  .nav a { color: var(--muted); white-space: nowrap; font-weight: 500; }
+  .nav a:hover { color: var(--text); text-decoration: none; }
+  .repo-link {
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 600; color: var(--text);
+    padding: 0.34rem 0.75rem; border-radius: 7px; border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.04); flex-shrink: 0;
   }
+  .repo-link:hover { border-color: var(--amber); color: var(--amber); text-decoration: none; }
 
-  /* Split Hero */
+  /* Hero */
   .hero {
-    padding: 3.2rem 0 2rem;
-    display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2rem; align-items: center;
+    padding: 3rem 0 2.2rem;
+    display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.75rem; align-items: start;
   }
-  .kicker {
-    display: inline-flex; align-items: center; gap: 0.45rem;
-    padding: 0.28rem 0.85rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
-    background: rgba(0, 229, 195, 0.1); border: 1px solid rgba(0, 229, 195, 0.3); color: var(--teal);
-    letter-spacing: 0.03em; margin-bottom: 1rem;
+  .spec-line {
+    font-family: var(--mono); font-size: 0.75rem; color: var(--amber);
+    letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.75rem;
   }
   h1 {
-    font-size: clamp(2.15rem, 4.6vw, 3.55rem); font-weight: 900; letter-spacing: -0.04em;
-    line-height: 1.06; margin: 0 0 1rem;
-    background: linear-gradient(120deg, #ffffff 10%, #00e5c3 56%, #38bdf8 95%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    font-size: clamp(2rem, 4.2vw, 3.1rem); font-weight: 850; letter-spacing: -0.035em;
+    line-height: 1.08; margin: 0 0 0.85rem; color: #fff;
   }
-  .hero-lead { color: var(--muted); font-size: 1.04rem; margin: 0 0 1.5rem; max-width: 540px; }
-  .install-pill {
-    display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
-    padding: 0.5rem 0.55rem 0.5rem 0.95rem; border-radius: 14px; margin-bottom: 1.25rem;
-    background: rgba(7, 12, 22, 0.78); backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 229, 195, 0.34);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    max-width: 100%; overflow: hidden;
-  }
-  .install-text {
-    font-family: var(--mono); font-size: 0.79rem; color: #e2e8f0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
-    cursor: pointer; font-family: inherit; font-weight: 700; font-size: 0.88rem;
-    padding: 0.65rem 1.2rem; border-radius: 12px;
-    background: rgba(255, 255, 255, 0.06); border: 1px solid var(--rim);
-    color: #fff; transition: all 0.16s ease; white-space: nowrap;
-  }
-  .btn:hover { border-color: var(--teal); transform: translateY(-1px); }
-  .btn-primary {
-    background: linear-gradient(135deg, #00e5c3, #38bdf8); border: none; color: #041016;
-    box-shadow: 0 10px 26px -10px rgba(0, 229, 195, 0.65);
-  }
-  .btn-sm { padding: 0.42rem 0.82rem; font-size: 0.78rem; border-radius: 9px; }
-  .cta-row { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+  .lead { font-size: 1rem; color: var(--muted); margin: 0 0 1.35rem; max-width: 530px; }
 
-  /* Bento Stats Strip */
-  .stats-bento {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem; margin: 1.5rem 0 3.5rem;
+  /* Install Switcher */
+  .install-wrap { margin-bottom: 1.15rem; }
+  .install-tabs { display: flex; gap: 0.35rem; margin-bottom: 0.45rem; flex-wrap: wrap; }
+  .mini-tab {
+    font-family: var(--mono); font-size: 0.73rem; font-weight: 600; cursor: pointer;
+    padding: 0.25rem 0.6rem; border-radius: 6px;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
   }
-  .stat-tile { padding: 1.05rem; text-align: center; border-radius: 16px; }
-  .stat-num {
-    font-size: 1.65rem; font-weight: 900; letter-spacing: -0.03em;
-    background: linear-gradient(135deg, #fff, var(--teal));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  .mini-tab.active {
+    background: rgba(255, 255, 255, 0.08); border-color: var(--border-strong); color: #fff;
   }
-  .stat-cap { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
+  .cmd-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+    padding: 0.52rem 0.58rem 0.52rem 0.85rem; border-radius: 9px;
+    background: #0b0e14; border: 1px solid var(--border-strong);
+    font-family: var(--mono); font-size: 0.8rem; color: #e5e7eb;
+  }
+  .cmd-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.84rem;
+    padding: 0.55rem 1.05rem; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-strong);
+    color: var(--text); white-space: nowrap; transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover { border-color: var(--amber); background: rgba(245, 158, 11, 0.08); text-decoration: none; }
+  .btn-amber { background: var(--amber); border-color: var(--amber); color: #090b0f; font-weight: 700; }
+  .btn-amber:hover { background: #fbbf24; border-color: #fbbf24; }
+  .btn-xs { padding: 0.32rem 0.68rem; font-size: 0.74rem; border-radius: 6px; font-family: var(--mono); }
+  .hero-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .meta-strip {
+    margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid var(--border);
+    display: flex; gap: 1.25rem; flex-wrap: wrap; font-family: var(--mono); font-size: 0.76rem; color: var(--muted);
+  }
+  .meta-strip strong { color: var(--text); }
 
   /* Sections */
-  section { margin: 4rem 0; }
-  .sec-head { margin-bottom: 1.35rem; }
-  .sec-kicker {
-    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--amber); margin-bottom: 0.25rem;
+  section { margin: 3.75rem 0; }
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;
+    margin-bottom: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.7rem;
   }
-  h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); font-weight: 850; letter-spacing: -0.025em; margin: 0 0 0.35rem; }
-  .sec-sub { color: var(--muted); margin: 0; font-size: 0.95rem; max-width: 680px; }
+  .sec-title { margin: 0; font-size: 1.35rem; font-weight: 750; letter-spacing: -0.02em; }
+  .sec-sub { margin: 0; font-size: 0.88rem; color: var(--muted); }
+  .sec-label { font-family: var(--mono); font-size: 0.73rem; color: var(--amber); }
 
-  /* Safe Responsive Grids (No Mobile Overflow) */
+  /* Grids (overflow-safe) */
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; }
-  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0.9rem; }
-  .pad { padding: 1.25rem; }
-  .pad h3 { margin: 0 0 0.4rem; font-size: 1.02rem; }
-  .pad p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0.9rem; }
+  .pad { padding: 1.1rem; }
 
-  /* Code Chamber Window */
+  /* Code Windows */
   .code-win {
-    background: rgba(7, 11, 20, 0.84);
-    backdrop-filter: blur(26px) saturate(175%);
-    -webkit-backdrop-filter: blur(26px) saturate(175%);
-    border: 1px solid rgba(0, 229, 195, 0.25);
-    border-top-color: rgba(255, 255, 255, 0.2);
-    border-radius: 18px; overflow: hidden;
-    box-shadow: 0 26px 56px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    background: #0b0e14;
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    overflow: hidden;
+    box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.85);
   }
   .code-head {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
-    padding: 0.62rem 0.95rem;
-    background: linear-gradient(90deg, rgba(0, 229, 195, 0.1), rgba(15, 23, 42, 0.5));
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.5rem 0.85rem; background: #111621; border-bottom: 1px solid var(--border);
   }
-  .win-sigil { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .sigil {
-    font-family: var(--mono); font-size: 0.7rem; font-weight: 800;
-    padding: 0.14rem 0.5rem; border-radius: 6px;
-    background: rgba(0, 229, 195, 0.14); border: 1px solid rgba(0, 229, 195, 0.35); color: var(--teal);
-  }
-  .file-name { font-family: var(--mono); font-size: 0.8rem; color: #cbd5e1; }
+  .code-title-wrap { display: flex; align-items: center; gap: 0.5rem; font-family: var(--mono); font-size: 0.78rem; }
+  .target-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
   .code-body {
-    padding: 0.9rem 0; overflow-x: auto; font-family: var(--mono); font-size: 0.84rem; line-height: 1.62;
+    padding: 0.8rem 0; overflow-x: auto; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6;
   }
-  .code-line { display: flex; padding: 0 1rem; }
-  .code-line:hover { background: rgba(0, 229, 195, 0.05); }
-  .ln { user-select: none; min-width: 2rem; padding-right: 0.85rem; text-align: right; color: #3b4f69; font-size: 0.75rem; }
+  .code-line { display: flex; padding: 0 0.9rem; }
+  .code-line:hover { background: rgba(255, 255, 255, 0.03); }
+  .ln { user-select: none; min-width: 1.9rem; padding-right: 0.85rem; text-align: right; color: #475569; font-size: 0.74rem; }
   .lc { white-space: pre; flex: 1; }
 
-  /* Zoren Prism Syntax Tokens */
-  .tok-kw { color: #c084fc; font-weight: 700; }
-  .tok-ctrl { color: #fb7185; font-weight: 700; }
-  .tok-post { color: #00e5c3; font-weight: 700; }
-  .tok-ty { color: #fbbf24; }
+  /* Crisp IDE Syntax Colors */
+  .tok-kw { color: #c084fc; font-weight: 600; }
+  .tok-ctrl { color: #f472b6; font-weight: 600; }
+  .tok-post { color: #f59e0b; font-weight: 700; }
+  .tok-ty { color: #fcd34d; }
   .tok-str { color: #4ade80; }
-  .tok-interp { color: #38bdf8; font-weight: 700; }
+  .tok-interp { color: #38bdf8; font-weight: 600; }
   .tok-num { color: #fb923c; }
   .tok-fn { color: #60a5fa; }
-  .tok-op { color: #22d3ee; font-weight: 700; }
+  .tok-op { color: #22d3ee; }
   .tok-cmt { color: #64748b; font-style: italic; }
   .tok-dec { color: #fde047; }
-  .tok-bool { color: #f59e0b; font-weight: 600; }
+  .tok-bool { color: #fb7185; }
 
   .term-out {
-    background: rgba(3, 6, 12, 0.88);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 0.8rem 1rem; font-family: var(--mono); font-size: 0.8rem;
+    background: #07090d; border-top: 1px solid var(--border);
+    padding: 0.75rem 0.95rem; font-family: var(--mono); font-size: 0.79rem;
   }
-  .term-bar { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; color: var(--muted); font-size: 0.73rem; margin-bottom: 0.35rem; }
+  .term-meta {
+    display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+    color: var(--dim); font-size: 0.72rem; margin-bottom: 0.35rem;
+  }
   .term-lines { margin: 0; color: #34d399; white-space: pre-wrap; word-break: break-word; }
 
-  .tok-legend {
-    display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.8rem;
-    padding: 0.58rem 0.9rem; border-radius: 12px;
-    background: rgba(11, 18, 30, 0.55); border: 1px solid rgba(255, 255, 255, 0.08);
-    font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
-  }
-  .tok-chip { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .tok-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-
   /* Tabs */
-  .tabs { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+  .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
   .tab {
-    cursor: pointer; font-family: inherit; font-size: 0.82rem; font-weight: 600;
-    padding: 0.45rem 0.88rem; border-radius: 999px;
-    border: 1px solid var(--rim); background: rgba(14, 21, 37, 0.55); color: var(--muted);
-    transition: all 0.15s;
+    cursor: pointer; font-family: var(--mono); font-size: 0.78rem; font-weight: 600;
+    padding: 0.4rem 0.8rem; border-radius: 7px;
+    border: 1px solid var(--border); background: rgba(16, 20, 28, 0.7); color: var(--muted);
   }
-  .tab:hover { color: #fff; border-color: var(--teal); }
-  .tab.active {
-    background: rgba(0, 229, 195, 0.16); color: #fff; border-color: var(--teal);
-    box-shadow: 0 0 18px -6px rgba(0, 229, 195, 0.6);
-  }
+  .tab:hover { color: #fff; border-color: var(--border-strong); }
+  .tab.active { background: rgba(245, 158, 11, 0.14); color: var(--amber); border-color: rgba(245, 158, 11, 0.5); }
 
-  /* Community Solutions Split */
-  .sol-grid { display: grid; grid-template-columns: 310px 1fr; gap: 1rem; align-items: stretch; }
-  .sol-list { display: flex; flex-direction: column; gap: 0.55rem; }
-  .sol-item {
-    text-align: left; cursor: pointer; font-family: inherit; color: var(--text);
-    padding: 0.85rem 0.95rem; border-radius: 14px;
-    background: rgba(14, 21, 37, 0.55); backdrop-filter: blur(18px);
-    border: 1px solid var(--rim); transition: all 0.16s ease;
+  /* Syntax Reference Table */
+  .table-wrap { overflow-x: auto; }
+  table.spec {
+    width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;
   }
-  .sol-item:hover, .sol-item.active {
-    border-color: var(--teal); background: rgba(0, 229, 195, 0.11);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  table.spec th {
+    font-family: var(--mono); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border-strong);
   }
-  .sol-src {
-    display: inline-block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
-    padding: 0.1rem 0.45rem; border-radius: 6px; margin-bottom: 0.28rem;
-    background: rgba(245, 158, 11, 0.14); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3);
+  table.spec td {
+    padding: 0.68rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top;
   }
-  .sol-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.15rem; }
-  .sol-pain { margin: 0; font-size: 0.78rem; color: var(--muted); }
+  table.spec tr:last-child td { border-bottom: none; }
 
-  /* Zoren Identity Pills */
-  .id-pill-kw { font-family: var(--mono); font-size: 0.92rem; font-weight: 800; margin-bottom: 0.28rem; display: block; }
+  /* Solutions Layout */
+  .sol-grid { display: grid; grid-template-columns: 300px 1fr; gap: 0.9rem; }
+  .sol-list { display: flex; flex-direction: column; gap: 0.45rem; }
+  .sol-btn {
+    text-align: left; cursor: pointer; font-family: inherit;
+    padding: 0.78rem 0.9rem; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  }
+  .sol-btn:hover { border-color: var(--border-strong); }
+  .sol-btn.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+  .sol-src { font-family: var(--mono); font-size: 0.68rem; color: var(--amber); display: block; margin-bottom: 0.2rem; }
+  .sol-name { font-weight: 700; font-size: 0.88rem; margin-bottom: 0.15rem; }
+  .sol-note { font-size: 0.77rem; color: var(--muted); margin: 0; }
 
-  /* Benchmarks */
-  .bar-row { margin: 0.75rem 0; }
-  .bar-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.28rem; gap: 0.5rem; }
-  .bar-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
-
-  /* Plugins & CLI */
-  .plugin-controls { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 0.95rem; }
+  /* Expandable Module Cards */
+  .mod-controls { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; }
   .search-input {
-    flex: 1; min-width: min(100%, 220px); max-width: 360px;
-    padding: 0.58rem 0.9rem; border-radius: 12px; font-family: inherit; font-size: 0.88rem;
-    background: rgba(7, 12, 22, 0.75); border: 1px solid var(--rim); color: #fff; outline: none;
+    flex: 1; min-width: min(100%, 220px); max-width: 340px;
+    padding: 0.5rem 0.8rem; border-radius: 8px; font-family: var(--mono); font-size: 0.82rem;
+    background: #0b0e14; border: 1px solid var(--border-strong); color: #fff; outline: none;
   }
-  .search-input:focus { border-color: var(--teal); }
-  .plugin-card { padding: 1rem; border-radius: 16px; display: flex; flex-direction: column; gap: 0.42rem; }
-  .plugin-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-  .plugin-name { font-family: var(--mono); font-weight: 700; font-size: 0.9rem; color: var(--teal); }
-  .cap-badge {
-    font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.48rem; border-radius: 999px;
-    background: rgba(52, 211, 153, 0.12); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3);
+  .search-input:focus { border-color: var(--amber); }
+  .mod-card { padding: 0.95rem; display: flex; flex-direction: column; gap: 0.45rem; cursor: pointer; }
+  .mod-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .mod-name { font-family: var(--mono); font-weight: 700; font-size: 0.88rem; color: #fff; }
+  .mod-cap {
+    font-family: var(--mono); font-size: 0.68rem; padding: 0.1rem 0.42rem; border-radius: 4px;
+    background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
   }
-  .plugin-import {
-    font-family: var(--mono); font-size: 0.76rem; color: #cbd5e1;
-    background: rgba(4, 7, 14, 0.75); padding: 0.34rem 0.55rem; border-radius: 8px; margin-top: auto;
+  .mod-desc { font-size: 0.82rem; color: var(--muted); margin: 0; }
+  .mod-sigs {
+    display: none; margin-top: 0.35rem; padding-top: 0.5rem; border-top: 1px solid var(--border);
+    font-family: var(--mono); font-size: 0.74rem; color: #cbd5e1;
   }
-  .cli-cmd-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-    background: rgba(4, 7, 14, 0.78); border: 1px solid rgba(0, 229, 195, 0.22);
-    border-radius: 10px; padding: 0.46rem 0.7rem; font-family: var(--mono); font-size: 0.8rem; color: var(--teal);
-    margin-top: 0.6rem; overflow: hidden;
-  }
-  .cli-cmd-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cli-copy {
-    background: rgba(0, 229, 195, 0.14); border: 1px solid rgba(0, 229, 195, 0.35);
-    color: var(--teal); border-radius: 6px; padding: 0.16rem 0.5rem; font-size: 0.72rem; font-weight: 700;
-    cursor: pointer; font-family: inherit; flex-shrink: 0;
-  }
+  .mod-card.open .mod-sigs { display: block; }
+  .mod-sigs div { margin: 0.2rem 0; word-break: break-word; }
 
-  /* Security Badges Strip */
-  .sec-strip { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1rem; }
-  .sec-tag {
-    font-size: 0.78rem; font-weight: 600; padding: 0.35rem 0.78rem; border-radius: 999px;
-    background: rgba(14, 21, 37, 0.6); border: 1px solid rgba(0, 229, 195, 0.24); color: #e2e8f0;
-  }
+  /* Benchmark Bars */
+  .bar-row { margin: 0.68rem 0; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 0.83rem; margin-bottom: 0.25rem; }
+  .bar-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
 
   /* Developer Card */
   .dev-card {
-    padding: 1.75rem; border-radius: 24px;
-    display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
-    background: linear-gradient(135deg, rgba(16, 28, 49, 0.65), rgba(9, 15, 28, 0.65));
+    padding: 1.4rem; display: flex; align-items: center; gap: 1.35rem; flex-wrap: wrap;
   }
-  .dev-ring {
-    width: 92px; height: 92px; border-radius: 999px; padding: 3px; flex-shrink: 0;
-    background: linear-gradient(135deg, var(--teal), var(--cyan), var(--amber));
-    box-shadow: 0 0 28px rgba(0, 229, 195, 0.32);
+  .dev-avatar {
+    width: 82px; height: 82px; border-radius: 14px; object-fit: cover; flex-shrink: 0;
+    border: 1px solid var(--border-strong); background: #0f131b;
   }
-  .dev-avatar { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; display: block; background: #09101a; }
   .dev-info { flex: 1; min-width: min(100%, 240px); }
-  .dev-top { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.2rem; }
-  .dev-name { font-size: 1.38rem; font-weight: 850; margin: 0; color: #fff; }
-  .dev-handle {
-    font-family: var(--mono); font-size: 0.8rem; color: var(--teal);
-    padding: 0.15rem 0.55rem; border-radius: 999px;
-    background: rgba(0, 229, 195, 0.12); border: 1px solid rgba(0, 229, 195, 0.34);
+  .dev-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.2rem; }
+  .dev-name { font-size: 1.2rem; font-weight: 800; margin: 0; }
+  .dev-login { font-family: var(--mono); font-size: 0.8rem; color: var(--amber); }
+  .dev-meta {
+    display: flex; gap: 1rem; flex-wrap: wrap; margin: 0.55rem 0 0.85rem;
+    font-family: var(--mono); font-size: 0.76rem; color: var(--muted);
   }
-  .dev-role { font-size: 0.88rem; font-weight: 700; color: var(--amber); margin-bottom: 0.4rem; }
-  .dev-meta { display: flex; gap: 0.9rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin: 0.65rem 0 0.95rem; }
 
   footer {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 2rem 0 2.75rem; margin-top: 3.5rem; text-align: center;
-    color: var(--muted); font-size: 0.84rem;
+    border-top: 1px solid var(--border); padding: 1.75rem 0 2.5rem; margin-top: 3rem;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
+    font-family: var(--mono); font-size: 0.76rem; color: var(--dim);
   }
 
-  /* Responsive Breakpoints */
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; padding-top: 2rem; gap: 1.5rem; }
+    .hero { grid-template-columns: 1fr; padding-top: 2rem; }
     .sol-grid { grid-template-columns: 1fr; }
-    .stats-bento { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 560px) {
-    .nav { gap: 0.75rem; font-size: 0.8rem; }
-    .code-body { font-size: 0.78rem; }
-    .dev-card { padding: 1.25rem; }
   }
 </style>
 </head>
 <body>
 
-<div class="mesh" aria-hidden="true">
-  <div class="orb orb-a"></div>
-  <div class="orb orb-b"></div>
-  <div class="orb orb-c"></div>
-</div>
-
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a href="#" class="brand">
-      <svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="zoren-crest" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#00e5c3"/>
-            <stop offset="100%" stop-color="#f59e0b"/>
-          </linearGradient>
-        </defs>
-        <polygon points="32,4 60,54 40,54 32,37 24,54 4,54" fill="url(#zoren-crest)"/>
+      <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="12" fill="#111621" stroke="#2a3446" stroke-width="2"/>
+        <polygon points="32,12 52,50 38,50 32,37 26,50 12,50" fill="#f59e0b"/>
       </svg>
       <span>Zoren</span>
-      <span class="ver-pill">v4.7.5</span>
+      <span class="ver-tag">4.7.5</span>
     </a>
     <nav class="nav">
       <a href="#playground">Playground</a>
-      <a href="#solutions">Solutions</a>
+      <a href="#grammar">Syntax</a>
+      <a href="#solutions">Fixes</a>
+      <a href="#plugins">Modules</a>
       <a href="#benchmarks">Benchmarks</a>
-      <a href="#plugins">Plugins</a>
-      <a href="#developer">Developer</a>
+      <a href="#developer">Maintainer</a>
     </nav>
-    <a class="nav-cta" href="https://github.com/juniorsir/zoren">★ GitHub</a>
+    <a class="repo-link" href="https://github.com/juniorsir/zoren">github/zoren</a>
   </div>
 </header>
 
 <div class="wrap">
-  <!-- Split Glass Hero -->
+  <!-- Engineering Hero -->
   <section class="hero" style="margin-top:0">
     <div>
-      <div class="kicker">▲ AArch64 • Wasm32 • 101+ Built-In Plugins</div>
-      <h1>Flow First.<br>Native Speed.<br>Zero Noise.</h1>
-      <p class="hero-lead">
-        Write clean scripts using <code>flow</code>, <code>bind</code>, <code>flex</code>, <code>post(...)</code>,
-        and <code>|&gt;</code> pipelines — compiled straight into hardened Linux AArch64 &amp; WebAssembly binaries.
+      <div class="spec-line">zoren 4.7.5 · linux-aarch64 · wasm32 · mit</div>
+      <h1>Compiled systems speed with human-readable script flow.</h1>
+      <p class="lead">
+        Zoren compiles top-level scripts built with <code>flow</code>, <code>bind</code>/<code>flex</code>,
+        <code>post(...)</code>, and <code>|&gt;</code> dataflows straight to native AArch64 binaries or WebAssembly —
+        shipping with 101+ audited built-in modules and zero external package sprawl.
       </p>
 
-      <div class="install-pill">
-        <span class="install-text" id="install-cmd">curl -sSL https://raw.githubusercontent.com/juniorsir/zoren/master/install.sh | bash</span>
-        <button class="btn btn-primary btn-sm" id="copy-install-btn" onclick="copyInstall()">Copy</button>
+      <div class="install-wrap">
+        <div class="install-tabs" id="inst-tabs">
+          <button class="mini-tab active" onclick="setInstallMode('curl', this)">install.sh</button>
+          <button class="mini-tab" onclick="setInstallMode('tar', this)">tarball (1.6M)</button>
+          <button class="mini-tab" onclick="setInstallMode('eval', this)">one-liner</button>
+        </div>
+        <div class="cmd-bar">
+          <span class="cmd-text" id="install-cmd">curl -sSL https://raw.githubusercontent.com/juniorsir/zoren/master/install.sh | bash</span>
+          <button class="btn btn-xs" id="copy-inst-btn" onclick="copyById('install-cmd', this)">copy</button>
+        </div>
       </div>
 
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#playground">▶ Explore Code</a>
-        <a class="btn" href="https://github.com/juniorsir/zoren/releases/tag/v4.7.5">Download v4.7.5</a>
+      <div class="hero-actions">
+        <a class="btn btn-amber" href="https://github.com/juniorsir/zoren/releases/tag/v4.7.5">Download v4.7.5</a>
+        <a class="btn" href="#plugins">Browse 101+ Modules</a>
+        <a class="btn" href="https://github.com/juniorsir/zoren/blob/master/README.md">README</a>
+      </div>
+
+      <div class="meta-strip">
+        <span>Tests: <strong>300 / 300</strong></span>
+        <span>Fib(38): <strong>385.6 ms</strong></span>
+        <span>Modules: <strong>101+</strong></span>
+        <span>Hardening: <strong>PAC/BTI + SSP + RELRO</strong></span>
       </div>
     </div>
 
-    <!-- Immediate Hero Code Chamber -->
+    <!-- Hero Code + Target Switcher -->
     <div class="code-win">
       <div class="code-head">
-        <div class="win-sigil">
-          <span class="sigil">▲ ZOREN</span>
-          <span class="file-name">quickstart.zor</span>
+        <div class="code-title-wrap">
+          <span class="target-dot"></span>
+          <span id="hero-file">quickstart.zor</span>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="runHeroSim()">▶ Run</button>
+        <div style="display:flex; gap:0.35rem; align-items:center;">
+          <button class="mini-tab active" onclick="setHeroView('run', this)">Output</button>
+          <button class="mini-tab" onclick="setHeroView('ssa', this)">SSA / Opt Passes</button>
+          <button class="mini-tab" onclick="setHeroView('wasm', this)">Wasm Target</button>
+        </div>
       </div>
       <div class="code-body" id="hero-code"></div>
       <div class="term-out">
-        <div class="term-bar">
-          <span>$ zoren run quickstart.zor</span>
-          <span id="hero-timing">AArch64 (-O2) • 0.9 ms</span>
+        <div class="term-meta">
+          <span id="hero-cmd">$ zoren run quickstart.zor</span>
+          <span id="hero-status">exit 0 · 0.9 ms</span>
         </div>
-        <pre class="term-lines" id="hero-out">Hello Zoren! score = 42, tier = 5</pre>
+        <pre class="term-lines" id="hero-out"></pre>
       </div>
     </div>
   </section>
 
-  <!-- 4-Tile Bento Stats -->
-  <div class="stats-bento">
-    <div class="glass-box stat-tile"><div class="stat-num">41–69x</div><div class="stat-cap">Faster Than Python</div></div>
-    <div class="glass-box stat-tile"><div class="stat-num">101+</div><div class="stat-cap">Built-In Plugins</div></div>
-    <div class="glass-box stat-tile"><div class="stat-num">300 / 300</div><div class="stat-cap">Tests Passing</div></div>
-    <div class="glass-box stat-tile"><div class="stat-num">Zero</div><div class="stat-cap">External Deps Required</div></div>
-  </div>
-
-  <!-- Colorized Syntax Playground -->
+  <!-- Interactive Playground -->
   <section id="playground">
     <div class="sec-head">
-      <div class="sec-kicker">Interactive Syntax Studio</div>
-      <h2>Color-Coded Zoren Playground</h2>
-      <p class="sec-sub">Switch examples to inspect scripts, pipelines, HMAC/RBAC security, HTTP/SQL routing, and the interactive REPL.</p>
+      <div>
+        <h2 class="sec-title">Language Studio</h2>
+        <p class="sec-sub">Real Zoren programs verified directly against the v4.7.5 compiler.</p>
+      </div>
+      <span class="sec-label">highlight: zoren-native</span>
     </div>
 
     <div class="tabs" id="example-tabs">
-      <button class="tab active" onclick="selectExample(0, this)">Hello Script</button>
-      <button class="tab" onclick="selectExample(1, this)">Pipelines &amp; Enums</button>
-      <button class="tab" onclick="selectExample(2, this)">Webhook + RBAC</button>
-      <button class="tab" onclick="selectExample(3, this)">HTTP + Safe SQL</button>
-      <button class="tab" onclick="selectExample(4, this)">REPL Studio</button>
+      <button class="tab active" onclick="selectExample(0, this)">hello.zor</button>
+      <button class="tab" onclick="selectExample(1, this)">pipeline.zor</button>
+      <button class="tab" onclick="selectExample(2, this)">sol_webhook_rbac.zor</button>
+      <button class="tab" onclick="selectExample(3, this)">api_router.zor</button>
+      <button class="tab" onclick="selectExample(4, this)">zoren repl</button>
     </div>
 
     <div class="code-win">
       <div class="code-head">
-        <div class="win-sigil">
-          <span class="sigil">▲ STUDIO</span>
-          <span class="file-name" id="ex-filename">hello.zor</span>
+        <div class="code-title-wrap">
+          <span class="target-dot"></span>
+          <span id="ex-filename">hello.zor</span>
         </div>
-        <div style="display:flex; gap:0.45rem; align-items:center;">
-          <button class="btn btn-sm" id="copy-code-btn" onclick="copyExampleCode()">Copy</button>
-          <button class="btn btn-primary btn-sm" onclick="runExampleSim()">▶ Run</button>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn btn-xs" id="copy-code-btn" onclick="copyExampleCode()">copy</button>
+          <button class="btn btn-amber btn-xs" onclick="runExampleSim()">run</button>
         </div>
       </div>
       <div class="code-body" id="ex-code"></div>
       <div class="term-out">
-        <div class="term-bar">
+        <div class="term-meta">
           <span id="ex-cmd">$ zoren run hello.zor</span>
-          <span id="ex-timing">Native AArch64 (-O2) • 1.1 ms</span>
+          <span id="ex-timing">Native AArch64 (-O2) · 1.1 ms</span>
         </div>
         <pre class="term-lines" id="ex-output"></pre>
       </div>
     </div>
-
-    <div class="tok-legend">
-      <span class="tok-chip"><i class="tok-dot" style="background:#c084fc"></i>flow / bind / flex / bring</span>
-      <span class="tok-chip"><i class="tok-dot" style="background:#fb7185"></i>deliver / if / while</span>
-      <span class="tok-chip"><i class="tok-dot" style="background:#00e5c3"></i>post(...) output</span>
-      <span class="tok-chip"><i class="tok-dot" style="background:#22d3ee"></i>|&gt; pipeline &amp; bitwise</span>
-      <span class="tok-chip"><i class="tok-dot" style="background:#4ade80"></i>"text {interp}"</span>
-      <span class="tok-chip"><i class="tok-dot" style="background:#fb923c"></i>0x / 0b / numbers</span>
-    </div>
   </section>
 
-  <!-- Zoren Original Vocabulary Bento -->
-  <section id="identity">
+  <!-- Grammar & Compiler Specs -->
+  <section id="grammar">
     <div class="sec-head">
-      <div class="sec-kicker">Language Identity</div>
-      <h2>Designed For Clarity, Not Clutter</h2>
-      <p class="sec-sub">Original primitives built around intent — backed by AArch64 strength reduction, SSA optimization, and PAC/BTI hardening.</p>
+      <div>
+        <h2 class="sec-title">Syntax &amp; Compiler Architecture</h2>
+        <p class="sec-sub">Core primitives without header boilerplate, legacy semicolon noise, or runtime dependencies.</p>
+      </div>
+      <span class="sec-label">self-hosted core: std/compiler/</span>
     </div>
 
-    <div class="grid-4">
-      <div class="glass-box pad">
-        <span class="id-pill-kw" style="color:#00e5c3">post("hi {name}")</span>
-        <p>Built-in output primitive with compile-time string interpolation.</p>
-      </div>
-      <div class="glass-box pad">
-        <span class="id-pill-kw" style="color:#c084fc">bind / flex</span>
-        <p>Clear separation between immutable values and mutable state.</p>
-      </div>
-      <div class="glass-box pad">
-        <span class="id-pill-kw" style="color:#fb7185">flow ... deliver</span>
-        <p>Directional flows and explicit results without header boilerplate.</p>
-      </div>
-      <div class="glass-box pad">
-        <span class="id-pill-kw" style="color:#22d3ee">x |&gt; step() |&gt; post()</span>
-        <p>Native left-to-right dataflow pipelines + <code>bring</code> stdlib modules.</p>
-      </div>
-    </div>
-
-    <div class="sec-strip">
-      <span class="sec-tag">🛡 ARM64 PAC / BTI</span>
-      <span class="sec-tag">🔒 Stack Canaries (SSP)</span>
-      <span class="sec-tag">⚡ Full RELRO + PIE</span>
-      <span class="sec-tag">🧬 Power-of-2 SSA Shift Opts</span>
-      <span class="sec-tag">🌐 Wasm32 + Browser Relay</span>
+    <div class="panel table-wrap">
+      <table class="spec">
+        <thead>
+          <tr>
+            <th>Construct</th>
+            <th>Syntax</th>
+            <th>Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Output</strong></td>
+            <td><code>post("score = {score}")</code></td>
+            <td>Unified built-in output primitive with inline variable interpolation.</td>
+          </tr>
+          <tr>
+            <td><strong>Bindings</strong></td>
+            <td><code>bind x = 10</code> / <code>flex n = 0</code></td>
+            <td>Explicit immutable bindings vs. mutable local state with static type inference.</td>
+          </tr>
+          <tr>
+            <td><strong>Dataflows</strong></td>
+            <td><code>x |&gt; double() |&gt; add(4)</code></td>
+            <td>Left-to-right AST pipeline desugaring with optional function return propagation.</td>
+          </tr>
+          <tr>
+            <td><strong>Flows &amp; Models</strong></td>
+            <td><code>flow f(a: Int) -&gt; Int { deliver a }</code></td>
+            <td>Functions modeled as flows returning via <code>deliver</code>; data grouped in <code>model</code> / <code>enum</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Optimizer</strong></td>
+            <td><code>optimize.rs</code> (O0–O3)</td>
+            <td>Constant folding (wrapping-safe), CSE, inlining, dead-code elimination, and power-of-two shift reduction (<code>x * 2^k -&gt; x &lt;&lt; k</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Security</strong></td>
+            <td>Binary &amp; Stdlib Hardening</td>
+            <td>ARM64 PAC/BTI, Stack Canaries (SSP), Full RELRO/PIE, 512-slot string ring, quote-doubling SQL builder, HS256 JWT allowlist.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <!-- Real Dev Community Issues -> Zoren Solutions -->
+  <!-- Community Issues -> Verified Solutions -->
   <section id="solutions">
     <div class="sec-head">
-      <div class="sec-kicker">Reddit • GitHub • Dev.to Pain Points</div>
-      <h2>Real Developer Issues. Verified Zoren Solutions.</h2>
-      <p class="sec-sub">Tested runnable fixes for common Python, Rust, SQLi, Webhook, and supply-chain headaches.</p>
+      <div>
+        <h2 class="sec-title">Verified Fixes for Real Ecosystem Pain Points</h2>
+        <p class="sec-sub">Runnable solutions targeting recurring issues across Reddit, GitHub backend threads, and Dev.to.</p>
+      </div>
+      <span class="sec-label">examples/sol_*.zor</span>
     </div>
 
     <div class="sol-grid">
       <div class="sol-list" id="sol-tabs">
-        <button class="sol-item active" onclick="selectSolution(0, this)">
-          <span class="sol-src">Reddit • r/Python / r/rust</span>
-          <div class="sol-title">Slow Loops vs. Build Friction</div>
-          <p class="sol-pain">Python hits GIL speed walls; Rust slows quick iteration.</p>
+        <button class="sol-btn active" onclick="selectSolution(0, this)">
+          <span class="sol-src">reddit / r/python · r/rust</span>
+          <div class="sol-name">GIL Speed vs. Iteration Friction</div>
+          <p class="sol-note">Top-level AArch64 compute loop with bitwise checks.</p>
         </button>
-        <button class="sol-item" onclick="selectSolution(1, this)">
-          <span class="sol-src">GitHub • Backend Security</span>
-          <div class="sol-title">SQLi Traps &amp; Rate-Limit Gaps</div>
-          <p class="sol-pain">Unescaped quotes + external Redis rate-limiter sprawl.</p>
+        <button class="sol-btn" onclick="selectSolution(1, this)">
+          <span class="sol-src">github / backend-security</span>
+          <div class="sol-name">SQL Injection &amp; Rate Limiting</div>
+          <p class="sol-note">Quote doubling + identifier cleanup + GCRA limiter.</p>
         </button>
-        <button class="sol-item" onclick="selectSolution(2, this)">
-          <span class="sol-src">GitHub • SaaS Webhooks</span>
-          <div class="sol-title">Webhook Replay &amp; RBAC Auth</div>
-          <p class="sol-pain">Constant-time HMAC guards &amp; role masks cleanly in 14 lines.</p>
+        <button class="sol-btn" onclick="selectSolution(2, this)">
+          <span class="sol-src">github / webhooks-auth</span>
+          <div class="sol-name">Replay Windows &amp; Bitmask RBAC</div>
+          <p class="sol-note">Constant-time HMAC-SHA256 verification in 14 lines.</p>
         </button>
-        <button class="sol-item" onclick="selectSolution(3, this)">
-          <span class="sol-src">Dev.to • Supply Chain</span>
-          <div class="sol-title">Dependency Hell &amp; Bloat</div>
-          <p class="sol-pain">Zero third-party packages — audited JWT &amp; HTTP built in.</p>
+        <button class="sol-btn" onclick="selectSolution(3, this)">
+          <span class="sol-src">dev.to / supply-chain</span>
+          <div class="sol-name">Zero-Dependency Auth &amp; HTTP</div>
+          <p class="sol-note">HS256 JWT verify (blocking alg:none) + HTTP builder.</p>
         </button>
       </div>
 
       <div class="code-win">
         <div class="code-head">
-          <div class="win-sigil">
-            <span class="sigil">▲ VERIFIED FIX</span>
-            <span class="file-name" id="sol-filename">examples/sol_fast_compute.zor</span>
+          <div class="code-title-wrap">
+            <span class="target-dot"></span>
+            <span id="sol-filename">examples/sol_fast_compute.zor</span>
           </div>
-          <button class="btn btn-sm" id="sol-copy-btn" onclick="copySolutionCode()">Copy</button>
+          <button class="btn btn-xs" id="sol-copy-btn" onclick="copySolutionCode()">copy</button>
         </div>
-        <div style="padding:0.7rem 1rem; border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(0,229,195,0.04); font-size:0.84rem; color:#cbd5e1;" id="sol-summary"></div>
+        <div style="padding:0.65rem 0.9rem; border-bottom:1px solid var(--border); background:#0f131b; font-size:0.82rem; color:var(--muted);" id="sol-summary"></div>
         <div class="code-body" id="sol-code"></div>
         <div class="term-out">
-          <div class="term-bar">
+          <div class="term-meta">
             <span id="sol-cmd">$ zoren run examples/sol_fast_compute.zor</span>
-            <span style="color:var(--teal)">Exit 0 ✓</span>
+            <span>verified exit 0</span>
           </div>
           <pre class="term-lines" id="sol-output"></pre>
         </div>
@@ -585,107 +538,107 @@
     </div>
   </section>
 
-  <!-- Interactive Benchmarks -->
-  <section id="benchmarks">
-    <div class="sec-head">
-      <div class="sec-kicker">AArch64 Linux (-O3)</div>
-      <h2>Native Speed Showdown</h2>
-      <p class="sec-sub">Switch workloads to compare native execution time against Rust, C++, Node.js, and Python 3.14.</p>
-    </div>
-
-    <div class="tabs" id="bench-tabs">
-      <button class="tab active" onclick="selectBench('fib', this)">Fib(38)</button>
-      <button class="tab" onclick="selectBench('collatz', this)">Collatz 1M</button>
-      <button class="tab" onclick="selectBench('mc', this)">Monte Carlo 10M</button>
-      <button class="tab" onclick="selectBench('vec', this)">Vector Math</button>
-      <button class="tab" onclick="selectBench('prime', this)">Prime Sieve 250K</button>
-    </div>
-
-    <div class="glass-box pad" id="bench-bars"></div>
-  </section>
-
-  <!-- Plugin Explorer -->
+  <!-- Expandable Module Explorer -->
   <section id="plugins">
     <div class="sec-head">
-      <div class="sec-kicker">101+ Standard Plugins</div>
-      <h2>Built-In Plugin Explorer</h2>
-      <p class="sec-sub">Zero-copy plugins available out of the box via <code>bring &lt;name&gt;</code>.</p>
+      <div>
+        <h2 class="sec-title">Built-In Module &amp; Signature Browser</h2>
+        <p class="sec-sub">Click any module card below to inspect verified exported flow signatures and copy its <code>bring</code> import.</p>
+      </div>
+      <span class="sec-label">101+ modules included</span>
     </div>
 
-    <div class="plugin-controls">
-      <input class="search-input" id="plugin-search" type="text" placeholder="Filter plugins (raft, jwt, http, sql)..." oninput="renderPlugins()">
+    <div class="mod-controls">
+      <input class="search-input" id="plugin-search" type="text" placeholder="filter modules or functions..." oninput="renderPlugins()">
       <div class="tabs" style="margin:0" id="plugin-cats">
-        <button class="tab active" onclick="filterPlugins('all', this)">All</button>
-        <button class="tab" onclick="filterPlugins('web', this)">Web</button>
-        <button class="tab" onclick="filterPlugins('sec', this)">Security</button>
-        <button class="tab" onclick="filterPlugins('dist', this)">Distributed</button>
-        <button class="tab" onclick="filterPlugins('ai', this)">AI</button>
+        <button class="tab active" onclick="filterPlugins('all', this)">all</button>
+        <button class="tab" onclick="filterPlugins('web', this)">web</button>
+        <button class="tab" onclick="filterPlugins('sec', this)">security</button>
+        <button class="tab" onclick="filterPlugins('dist', this)">distributed</button>
+        <button class="tab" onclick="filterPlugins('ai', this)">ai/data</button>
       </div>
     </div>
 
     <div class="grid-3" id="plugin-grid"></div>
   </section>
 
-  <!-- Quick CLI Commands -->
+  <!-- Benchmarks -->
+  <section id="benchmarks">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">AArch64 Benchmark Ledger (-O3)</h2>
+        <p class="sec-sub">Measured wall-clock execution across Native Zoren, Rust, C++ Clang, Node.js V8, and Python 3.14.</p>
+      </div>
+      <span class="sec-label">suite: benchmarks/speed_showdown</span>
+    </div>
+
+    <div class="tabs" id="bench-tabs">
+      <button class="tab active" onclick="selectBench('fib', this)">fib(38)</button>
+      <button class="tab" onclick="selectBench('collatz', this)">collatz 1M</button>
+      <button class="tab" onclick="selectBench('mc', this)">monte carlo 10M</button>
+      <button class="tab" onclick="selectBench('vec', this)">vector math</button>
+      <button class="tab" onclick="selectBench('prime', this)">prime sieve 250K</button>
+    </div>
+
+    <div class="panel pad" id="bench-bars"></div>
+  </section>
+
+  <!-- Everyday CLI -->
   <section id="cli">
     <div class="sec-head">
-      <div class="sec-kicker">Single-Binary Toolchain</div>
-      <h2>Everyday CLI &amp; Editors</h2>
-      <p class="sec-sub">Interactive REPL, one-line eval, native builds, Wasm export, static linting, and LSP for 6 editors.</p>
+      <div>
+        <h2 class="sec-title">Toolchain CLI &amp; Editors</h2>
+        <p class="sec-sub">Single binary supporting interactive REPL, static linting, Wasm export, and Language Server integration.</p>
+      </div>
+      <span class="sec-label">zoren lsp · vscode · neovim · zed</span>
     </div>
 
     <div class="grid-3">
-      <div class="glass-box pad">
-        <h3>Interactive REPL &amp; Eval</h3>
-        <p>Start REPL or evaluate inline <code>post(...)</code> expressions.</p>
-        <div class="cli-cmd-row"><span>zoren -e 'post("Hi!")'</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      <div class="panel pad">
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">REPL &amp; INLINE EVAL</div>
+        <div class="cmd-bar"><span class="cmd-text">zoren -e 'post("hello")'</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
-      <div class="glass-box pad">
-        <h3>Native Binary &amp; Wasm</h3>
-        <p>Compile standalone AArch64 executables or browser WebAssembly.</p>
-        <div class="cli-cmd-row"><span>zoren build app.zor</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      <div class="panel pad">
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">NATIVE EXECUTABLE</div>
+        <div class="cmd-bar"><span class="cmd-text">zoren build main.zor</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
-      <div class="glass-box pad">
-        <h3>Plugins, Lint &amp; LSP</h3>
-        <p>Browse 101+ plugins, audit code with <code>doctor</code>, and launch <code>zoren lsp</code>.</p>
-        <div class="cli-cmd-row"><span>zoren plugin list</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      <div class="panel pad">
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">LINTER, DOCS &amp; WASM</div>
+        <div class="cmd-bar"><span class="cmd-text">zoren check &amp;&amp; zoren web app.zor</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
     </div>
   </section>
 
-  <!-- Frosted Developer Card -->
+  <!-- Developer Card -->
   <section id="developer">
-    <div class="glass-box dev-card">
-      <div class="dev-ring">
-        <img class="dev-avatar" src="https://avatars.githubusercontent.com/u/140545024?v=4" alt="Pradeep (@juniorsir) avatar" onerror="this.style.display='none'">
-      </div>
+    <div class="panel dev-card">
+      <img class="dev-avatar" src="https://avatars.githubusercontent.com/u/140545024?v=4" alt="Pradeep (@juniorsir)" onerror="this.style.display='none'">
       <div class="dev-info">
-        <div class="dev-top">
+        <div class="dev-head">
           <h3 class="dev-name">Pradeep</h3>
-          <span class="dev-handle">@juniorsir</span>
+          <span class="dev-login">@juniorsir</span>
         </div>
-        <div class="dev-role">Creator &amp; Lead Architect of Zoren</div>
-        <p style="margin:0; color:var(--muted); font-size:0.9rem;">
-          Designing Zoren with clean intent-driven syntax — <code>flow</code>, <code>bind</code>/<code>flex</code>,
-          <code>post(...)</code>, and hardware-hardened compilation for AArch64 &amp; Wasm.
-        </p>
+        <div style="font-size:0.86rem; color:var(--muted); margin-top:0.2rem;">
+          Author &amp; maintainer of Zoren — focused on clean scripting ergonomics without sacrificing AArch64 compilation speed or exploit mitigations.
+        </div>
         <div class="dev-meta">
-          <span>📍 Sapotra, Karauli</span>
-          <span>📦 23 Public Repos</span>
-          <span>⚡ Zoren v4.7.5 Active</span>
-          <span>🌐 GitHub &amp; Pages Only</span>
+          <span>Location: Sapotra, Karauli</span>
+          <span>Public Repos: 23</span>
+          <span>Release: v4.7.5</span>
+          <span>Channels: GitHub &amp; Pages Only</span>
         </div>
-        <div class="cta-row">
-          <a class="btn btn-primary btn-sm" href="https://github.com/juniorsir">★ Follow @juniorsir</a>
-          <a class="btn btn-sm" href="https://github.com/juniorsir/zoren">Repository</a>
-          <a class="btn btn-sm" href="https://github.com/juniorsir/zoren/releases/tag/v4.7.5">v4.7.5 Release</a>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a class="btn btn-amber btn-xs" href="https://github.com/juniorsir">GitHub Profile</a>
+          <a class="btn btn-xs" href="https://github.com/juniorsir/zoren">Source Repository</a>
+          <a class="btn btn-xs" href="https://github.com/juniorsir/zoren/releases/tag/v4.7.5">v4.7.5 Archive</a>
         </div>
       </div>
     </div>
   </section>
 
   <footer>
-    ▲ Zoren v4.7.5 • Official Home: <a href="https://github.com/juniorsir/zoren">GitHub</a> &amp; <a href="https://juniorsir.github.io/zoren/">GitHub Pages</a> (No Social Media Accounts)
+    <span>Zoren 4.7.5 · MIT License · GitHub &amp; GitHub Pages only (no social media accounts)</span>
+    <span><a href="https://github.com/juniorsir/zoren">github.com/juniorsir/zoren</a></span>
   </footer>
 </div>
 
@@ -745,6 +698,17 @@ function highlightCode(src, lang) {
   }).join("");
 }
 
+const installCommands = {
+  curl: "curl -sSL https://raw.githubusercontent.com/juniorsir/zoren/master/install.sh | bash",
+  tar: "curl -LO https://github.com/juniorsir/zoren/releases/download/v4.7.5/zoren-v4.7.5-linux-aarch64.tar.gz",
+  eval: "zoren -e 'bind v = 7; post(\"fast mul = {v * 8}\")'"
+};
+function setInstallMode(mode, btn) {
+  document.querySelectorAll("#inst-tabs .mini-tab").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  document.getElementById("install-cmd").textContent = installCommands[mode];
+}
+
 const heroSnippet = `enum Tier { Free = 1, Pro = 5 }
 
 flow boost(v: Int) -> Int {
@@ -755,50 +719,64 @@ bind score = 21 |> boost()
 bind tier = Tier::Pro
 post("Hello Zoren! score = {score}, tier = {tier}")`;
 
+const heroViews = {
+  run: {
+    cmd: "$ zoren run quickstart.zor",
+    status: "exit 0 · aarch64 native · 0.9 ms",
+    out: "Hello Zoren! score = 42, tier = 5"
+  },
+  ssa: {
+    cmd: "$ zoren build -O3 --dump-opt quickstart.zor",
+    status: "ssa + strength-reduction + inline",
+    out: "[optimize] boost(21) inlined -> 21 << 1 -> constant 42\n[security] -mbranch-protection=standard, PIE, Full RELRO\n[output]   ./quickstart (aarch64 ELF)"
+  },
+  wasm: {
+    cmd: "$ zoren web quickstart.zor",
+    status: "wasm32 + relay server ready",
+    out: "Emitted quickstart.wasm + index.html runner\nSignaling & static host ready on http://0.0.0.0:8080"
+  }
+};
 document.getElementById("hero-code").innerHTML = highlightCode(heroSnippet, "ZOREN");
-
-function runHeroSim() {
-  const out = document.getElementById("hero-out");
-  const tm = document.getElementById("hero-timing");
-  out.style.opacity = "0.35";
-  tm.textContent = "Compiling & running...";
-  setTimeout(() => {
-    out.textContent = "Hello Zoren! score = 42, tier = 5";
-    out.style.opacity = "1";
-    tm.textContent = "AArch64 (-O2) • 0.9 ms ✓";
-  }, 150);
+function setHeroView(view, btn) {
+  document.querySelectorAll(".code-win .mini-tab").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const v = heroViews[view];
+  document.getElementById("hero-cmd").textContent = v.cmd;
+  document.getElementById("hero-status").textContent = v.status;
+  document.getElementById("hero-out").textContent = v.out;
 }
+setHeroView("run", document.querySelector(".code-win .mini-tab"));
 
 const examples = [
   {
     file: "hello.zor",
     lang: "ZOREN",
     cmd: "$ zoren run hello.zor",
-    timing: "Native AArch64 (-O2) • 1.1 ms",
-    code: `// Script mode — zero boilerplate, clean post(...) output\nflow greet(who: Text) {\n    post("Hello {who} from Zoren!")\n}\n\nbind name = "Developer"\nbind tasks = 7 * 6\ngreet(name)\npost("Ready to ship {tasks} features!")`,
+    timing: "Native AArch64 (-O2) · 1.1 ms",
+    code: `// Top-level script mode — no main() wrapper needed\nflow greet(who: Text) {\n    post("Hello {who} from Zoren!")\n}\n\nbind name = "Developer"\nbind tasks = 7 * 6\ngreet(name)\npost("Ready to ship {tasks} features!")`,
     out: `Hello Developer from Zoren!\nReady to ship 42 features!`
   },
   {
     file: "pipeline.zor",
     lang: "ZOREN",
     cmd: "$ zoren run pipeline.zor",
-    timing: "Constant-folded + SSA • 0.8 ms",
+    timing: "Constant-folded + SSA · 0.8 ms",
     code: `enum Role {\n    Guest = 0x01,\n    Editor = 0x03,\n    Admin = 0x0F\n}\n\nflow add_bonus(score: Int, bonus: Int) -> Int {\n    deliver score + bonus\n}\n\nbind mask = Role::Admin & 0b0101\nbind final_score = 21 |> add_bonus(21)\npost("mask={mask}, score={final_score}")`,
     out: `mask=5, score=42`
   },
   {
-    file: "sol_webhook_rbac.zor",
+    file: "examples/sol_webhook_rbac.zor",
     lang: "ZOREN",
     cmd: "$ zoren run examples/sol_webhook_rbac.zor",
-    timing: "Constant-Time HMAC-SHA256 • Exit 0",
+    timing: "Verified Exit 0 · Constant-Time HMAC-SHA256",
     code: `bring webhook_verifier\nbring rbac_policy\n\nbind secret = "whsec_live_9918"\nbind body = "{\\"invoice\\":\\"inv_475\\",\\"paid\\":true}"\nbind sig = webhook_sign(secret, 1700000100, body)\nbind status = webhook_verify(secret, sig, body, 1700000125, 60)\n\nbind rbac = rbac_create()\nrbac_define_role(rbac, 1, RbacPerm::Read | RbacPerm::Write)\nrbac_assign_user_role(rbac, 7, 1)\nbind authorized = rbac_authorize_user(rbac, 7, RbacPerm::Write)\n\npost("Webhook verify={status}, authorized={authorized}")\nrbac_destroy(rbac)`,
     out: `Webhook verify=0, authorized=1`
   },
   {
-    file: "api_server.zor",
+    file: "api_router.zor",
     lang: "ZOREN",
-    cmd: "$ zoren run api_server.zor",
-    timing: "Zero-Allocation Plugins • 1.4 ms",
+    cmd: "$ zoren run api_router.zor",
+    timing: "Built-In HTTP + Safe SQL · 1.4 ms",
     code: `bring http_router\nbring sql_query_builder\n\nbind req = "GET /users/42 HTTP/1.1\\r\\nHost: zoren.dev\\r\\n\\r\\n"\nbind path = http_req_path(req)\nbind uid = http_route_param("/users/:id", path, "id")\n\nbind sql = sql_select("users", "id, name, role")\n    |> sql_where_eq("id", uid)\n    |> sql_limit(1)\n\npost(sql)\npost(http_build_response(HttpStatus::Ok, "application/json", "{\\"ok\\":true}"))`,
     out: `SELECT id, name, role FROM users WHERE id = '42' LIMIT 1\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{"ok":true}`
   },
@@ -806,7 +784,7 @@ const examples = [
     file: "zoren repl",
     lang: "REPL",
     cmd: "$ zoren",
-    timing: "Instant Interactive Studio",
+    timing: "Interactive REPL Session",
     code: `x = 21\nx * 2\nenum Tier { Free = 1, Pro = 5 }\nTier::Pro\nflow triple(n: Int) -> Int { deliver n * 3 }\n4 |> triple()\npost("score = {x}")`,
     out: `✓ x: Int = 21\n=> [Int]: 42\n✓ enum Tier\n=> [Int]: 5\n✓ flow triple\n=> [Int]: 12\nscore = 21`
   }
@@ -828,40 +806,40 @@ function runExampleSim() {
   const outEl = document.getElementById("ex-output");
   const timingEl = document.getElementById("ex-timing");
   const ex = examples[activeExample];
-  outEl.style.opacity = "0.35";
-  timingEl.textContent = "Compiling & running...";
+  outEl.style.opacity = "0.4";
+  timingEl.textContent = "running...";
   setTimeout(() => {
     outEl.textContent = ex.out;
     outEl.style.opacity = "1";
-    timingEl.textContent = ex.timing + " ✓";
-  }, 150);
+    timingEl.textContent = ex.timing + " · ok";
+  }, 130);
 }
 
 const devSolutions = [
   {
     file: "examples/sol_fast_compute.zor",
-    summary: "Fix: Python-simple top-level loops and bitwise checks compiled straight to AArch64 native instructions with zero borrow-checker stalls.",
+    summary: "Python-simple top-level loops and bitwise checks compiled straight to AArch64 without borrow-checker stalls.",
     cmd: "$ zoren run examples/sol_fast_compute.zor",
     code: `flow collatz_steps(n: Int) -> Int {\n    flex x = n\n    flex steps = 0\n    while x > 1 {\n        if (x & 1) == 0 {\n            x = x / 2\n        } else {\n            x = 3 * x + 1\n        }\n        steps = steps + 1\n    }\n    deliver steps\n}\n\nbind seed = 837799\nbind count = seed |> collatz_steps()\npost("Native AArch64 Collatz({seed}) -> {count} steps")`,
     out: `Native AArch64 Collatz(837799) -> 524 steps`
   },
   {
     file: "examples/sol_backend_security.zor",
-    summary: "Fix: Quote-doubling SQL pipeline sanitization + identifier checks block SQL injection alongside an in-memory GCRA rate limiter.",
+    summary: "Quote-doubling SQL sanitization + table/column identifier guards paired with in-memory GCRA rate limiting.",
     cmd: "$ zoren run examples/sol_backend_security.zor",
     code: `bring sql_query_builder\nbring rate_limiter_gcra\n\nbind uid = "42'; DROP TABLE users; --"\nbind query = sql_select("users", "id, email, role")\n    |> sql_where_eq("id", uid)\n    |> sql_limit(1)\n\nbind lim = gcra_new(100, 200)\nbind allowed = gcra_allow(lim, 1000)\n\npost("Safe SQL: {query}")\npost("GCRA Allowed: {allowed}")\ngcra_free(lim)`,
     out: `Safe SQL: SELECT id, email, role FROM users WHERE id = '42'' DROP TABLE users ' LIMIT 1\nGCRA Allowed: 1`
   },
   {
     file: "examples/sol_webhook_rbac.zor",
-    summary: "Fix: Constant-time HMAC-SHA256 replay-window checks paired with fast bitmask RBAC verification — zero external packages.",
+    summary: "Built-in constant-time HMAC-SHA256 replay-window checks + bitmask RBAC permissions with zero third-party deps.",
     cmd: "$ zoren run examples/sol_webhook_rbac.zor",
     code: `bring webhook_verifier\nbring rbac_policy\n\nbind secret = "whsec_live_9918"\nbind body = "{\\"invoice\\":\\"inv_475\\",\\"paid\\":true}"\nbind sig = webhook_sign(secret, 1700000100, body)\nbind status = webhook_verify(secret, sig, body, 1700000125, 60)\n\nbind rbac = rbac_create()\nrbac_define_role(rbac, 1, RbacPerm::Read | RbacPerm::Write)\nrbac_assign_user_role(rbac, 7, 1)\nbind authorized = rbac_authorize_user(rbac, 7, RbacPerm::Write)\n\npost("Webhook verify={status}, authorized={authorized}")\nrbac_destroy(rbac)`,
     out: `Webhook verify=0, authorized=1`
   },
   {
     file: "examples/sol_zero_dep_enclave.zor",
-    summary: "Fix: Zero npm/pip/cargo supply-chain trees — HS256 JWT validation (blocking alg:none & empty keys) + HTTP/1.1 building built in.",
+    summary: "Zero external package trees — HS256 JWT validation (rejecting alg:none & empty secrets) + HTTP response building built in.",
     cmd: "$ zoren run examples/sol_zero_dep_enclave.zor",
     code: `bring jwt_auth\nbring http_router\n\nbind token = jwt_sign("dev_475", "admin", 3600, "enclave_key")\nbind valid = jwt_verify(token, "enclave_key")\nbind resp = http_build_response(HttpStatus::Ok, "application/json", "{\\"ok\\":true}")\n\npost("JWT Valid={valid}")\npost(resp)`,
     out: `JWT Valid=1\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\nConnection: close\n\n{"ok":true}`
@@ -871,7 +849,7 @@ const devSolutions = [
 let activeSolution = 0;
 function selectSolution(idx, btn) {
   activeSolution = idx;
-  document.querySelectorAll("#sol-tabs .sol-item").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll("#sol-tabs .sol-btn").forEach(t => t.classList.remove("active"));
   if (btn) btn.classList.add("active");
   const s = devSolutions[idx];
   document.getElementById("sol-filename").textContent = s.file;
@@ -881,75 +859,67 @@ function selectSolution(idx, btn) {
   document.getElementById("sol-output").textContent = s.out;
 }
 
-const benchData = {
-  fib: [
-    { name: "Zoren Native (-O3)", ms: 385.61, note: "41.6x faster than Python", color: "linear-gradient(90deg, #00e5c3, #38bdf8)" },
-    { name: "Rust (-O3)", ms: 406.82, note: "1.05x slower", color: "#3b82f6" },
-    { name: "C++ Clang (-O3)", ms: 507.86, note: "1.32x slower", color: "#6366f1" },
-    { name: "Node.js (V8)", ms: 2288.48, note: "5.9x slower", color: "#64748b" },
-    { name: "Python 3.14", ms: 16046.95, note: "baseline", color: "#334155" }
-  ],
-  collatz: [
-    { name: "Zoren Native (-O3)", ms: 426.99, note: "69.8x faster than Python", color: "linear-gradient(90deg, #00e5c3, #38bdf8)" },
-    { name: "Rust (-O3)", ms: 445.81, note: "1.04x slower", color: "#3b82f6" },
-    { name: "C++ Clang (-O3)", ms: 501.43, note: "1.17x slower", color: "#6366f1" },
-    { name: "Node.js (V8)", ms: 3677.20, note: "8.6x slower", color: "#64748b" },
-    { name: "Python 3.14", ms: 29804.18, note: "baseline", color: "#334155" }
-  ],
-  mc: [
-    { name: "Zoren Native (-O3)", ms: 415.55, note: "29.4x faster than Python", color: "linear-gradient(90deg, #00e5c3, #38bdf8)" },
-    { name: "Rust (-O3)", ms: 418.46, note: "parity", color: "#3b82f6" },
-    { name: "C++ Clang (-O3)", ms: 466.41, note: "1.12x slower", color: "#6366f1" },
-    { name: "Node.js (V8)", ms: 2193.38, note: "5.3x slower", color: "#64748b" },
-    { name: "Python 3.14", ms: 12209.88, note: "baseline", color: "#334155" }
-  ],
-  vec: [
-    { name: "Rust (-O3)", ms: 136.42, note: "fastest", color: "#3b82f6" },
-    { name: "Zoren Native (-O3)", ms: 143.67, note: "36.1x faster than Python", color: "linear-gradient(90deg, #00e5c3, #38bdf8)" },
-    { name: "C++ Clang (-O3)", ms: 161.17, note: "1.12x vs Zoren", color: "#6366f1" },
-    { name: "Node.js (V8)", ms: 783.63, note: "5.4x slower", color: "#64748b" },
-    { name: "Python 3.14", ms: 5184.46, note: "baseline", color: "#334155" }
-  ],
-  prime: [
-    { name: "C++ Clang (-O3)", ms: 93.57, note: "fastest", color: "#6366f1" },
-    { name: "Rust (-O3)", ms: 135.23, note: "fast", color: "#3b82f6" },
-    { name: "Zoren Native (-O3)", ms: 165.08, note: "5.5x faster than Python", color: "linear-gradient(90deg, #00e5c3, #38bdf8)" },
-    { name: "Python 3.14", ms: 879.22, note: "5.3x slower", color: "#475569" },
-    { name: "Node.js (V8)", ms: 911.71, note: "5.5x slower", color: "#334155" }
-  ]
-};
-
-function selectBench(key, btn) {
-  document.querySelectorAll("#bench-tabs .tab").forEach(t => t.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-  const rows = benchData[key];
-  const maxMs = Math.max(...rows.map(r => r.ms));
-  document.getElementById("bench-bars").innerHTML = rows.map(r => {
-    const pct = Math.max(4, Math.round((r.ms / maxMs) * 100));
-    return `
-      <div class="bar-row">
-        <div class="bar-label">
-          <span><strong>${r.name}</strong> <span style="color:var(--muted); font-size:0.78rem">(${r.note})</span></span>
-          <span><strong>${r.ms.toLocaleString()} ms</strong></span>
-        </div>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${r.color}"></div></div>
-      </div>`;
-  }).join("");
-}
-
 const plugins = [
-  { name: "http_router", cat: "web", cap: "PureMemory", desc: "HTTP/1.1 parser, :param route matching, and response builder." },
-  { name: "sql_query_builder", cat: "web", cap: "PureMemory", desc: "Pipeline-friendly SQL builder with quote doubling & identifier guards." },
-  { name: "webhook_verifier", cat: "sec", cap: "Crypto", desc: "HMAC-SHA256 webhook signer & replay-window verifier." },
-  { name: "rbac_policy", cat: "sec", cap: "PureMemory", desc: "High-speed bitmask RBAC permission & authorization engine." },
-  { name: "jwt_auth", cat: "sec", cap: "Crypto", desc: "HS256 JWT signing & constant-time verify blocking alg:none." },
-  { name: "rate_limiter_gcra", cat: "web", cap: "PureMemory", desc: "Zero-burst Generic Cell Rate Algorithm (GCRA) virtual scheduler." },
-  { name: "raft_consensus", cat: "dist", cap: "PureMemory", desc: "Leader election, log replication & joint cluster reconfiguration." },
-  { name: "actor_system", cat: "dist", cap: "PureMemory", desc: "Lightweight actor mailboxes with supervision strategies." },
-  { name: "vector_hnsw", cat: "ai", cap: "PureMemory", desc: "HNSW approximate nearest neighbor index for fast embeddings." },
-  { name: "vector_db", cat: "ai", cap: "PureMemory", desc: "Embedded RAG vector database with cosine similarity search." },
-  { name: "llm_inference", cat: "ai", cap: "PureMemory", desc: "Zero-allocation KV-cache and token sampler primitives." },
-  { name: "zstandard_frame", cat: "ai", cap: "PureMemory", desc: "RFC 8878 Zstandard frame descriptor & block inspector." }
+  {
+    name: "http_router", cat: "web", cap: "PureMemory",
+    desc: "HTTP/1.1 parser, :param route matching, and response builder.",
+    sigs: ["http_req_method(raw_req: Text) -> Text", "http_route_param(pattern: Text, path: Text, param: Text) -> Text", "http_build_response(status: Int, ctype: Text, body: Text) -> Text"]
+  },
+  {
+    name: "sql_query_builder", cat: "web", cap: "PureMemory",
+    desc: "Pipeline SQL builder with quote-doubling and identifier sanitization.",
+    sigs: ["sql_select(table: Text, cols: Text) -> Text", "sql_where_eq(query: Text, col: Text, val: Text) -> Text", "sql_limit(query: Text, count: Int) -> Text"]
+  },
+  {
+    name: "rate_limiter_gcra", cat: "web", cap: "PureMemory",
+    desc: "Zero-burst Generic Cell Rate Algorithm virtual scheduler.",
+    sigs: ["gcra_new(interval_ms: Int, burst_ms: Int) -> Int", "gcra_allow(limiter: Int, now_ms: Int) -> Bool", "gcra_free(limiter: Int) -> Void"]
+  },
+  {
+    name: "webhook_verifier", cat: "sec", cap: "Crypto",
+    desc: "Constant-time HMAC-SHA256 webhook signer & timestamp replay guard.",
+    sigs: ["webhook_sign(secret: Text, ts: Int, payload: Text) -> Text", "webhook_verify(secret: Text, sig: Text, payload: Text, now: Int, tol: Int) -> Int"]
+  },
+  {
+    name: "jwt_auth", cat: "sec", cap: "Crypto",
+    desc: "HS256 JWT signing & validation rejecting empty keys and alg:none.",
+    sigs: ["jwt_sign(sub: Text, role: Text, exp: Int, secret: Text) -> Text", "jwt_verify(token: Text, secret: Text) -> Bool"]
+  },
+  {
+    name: "rbac_policy", cat: "sec", cap: "PureMemory",
+    desc: "Bitmask RBAC role & permission policy engine.",
+    sigs: ["rbac_create() -> Int", "rbac_define_role(rbac: Int, role_id: Int, mask: Int)", "rbac_authorize_user(rbac: Int, user_id: Int, perm: Int) -> Bool"]
+  },
+  {
+    name: "raft_consensus", cat: "dist", cap: "PureMemory",
+    desc: "Raft leader election, term management, and log replication.",
+    sigs: ["raft_new(node_id: Int, cluster_size: Int) -> Int", "raft_start_election(node: Int) -> Int", "raft_leader_propose(node: Int, cmd_id: Int, val: Int) -> Int"]
+  },
+  {
+    name: "actor_system", cat: "dist", cap: "PureMemory",
+    desc: "Lightweight actor mailboxes with supervision restart strategies.",
+    sigs: ["actor_spawn(...) / mailbox message dispatch & supervision"]
+  },
+  {
+    name: "vector_hnsw", cat: "ai", cap: "PureMemory",
+    desc: "HNSW approximate nearest neighbor index for fast embeddings.",
+    sigs: ["Multi-layer graph insert & cosine similarity KNN search"]
+  },
+  {
+    name: "vector_db", cat: "ai", cap: "PureMemory",
+    desc: "Embedded RAG vector database with top-K similarity scoring.",
+    sigs: ["Zero-dependency in-memory vector storage & cosine search"]
+  },
+  {
+    name: "llm_inference", cat: "ai", cap: "PureMemory",
+    desc: "KV-cache management and token sampling primitives.",
+    sigs: ["Cache allocation & logit temperature/top-k sampling steps"]
+  },
+  {
+    name: "zstandard_frame", cat: "ai", cap: "PureMemory",
+    desc: "RFC 8878 Zstandard frame descriptor & block header inspector.",
+    sigs: ["Frame magic, window descriptor, and block header decoding"]
+  }
 ];
 
 let activeCat = "all";
@@ -965,50 +935,107 @@ function renderPlugins() {
   const safeQ = escHtml(q);
   const list = plugins.filter(p =>
     (activeCat === "all" || p.cat === activeCat) &&
-    (!q || p.name.includes(q) || p.desc.toLowerCase().includes(q) || p.cap.toLowerCase().includes(q))
+    (!q || p.name.includes(q) || p.desc.toLowerCase().includes(q) || p.sigs.some(s => s.toLowerCase().includes(q)))
   );
   const grid = document.getElementById("plugin-grid");
   if (!list.length) {
-    grid.innerHTML = `<div class="glass-box pad"><p>No plugins matching "${safeQ}". Run <code>zoren plugin search ${safeQ}</code> locally for all 101+ plugins.</p></div>`;
+    grid.innerHTML = `<div class="panel pad"><p style="margin:0;color:var(--muted)">No modules matching "${safeQ}". Run <code>zoren plugin search ${safeQ}</code> locally.</p></div>`;
     return;
   }
   grid.innerHTML = list.map(p => `
-    <div class="glass-box plugin-card">
-      <div class="plugin-top">
-        <span class="plugin-name">${p.name}</span>
-        <span class="cap-badge">${p.cap}</span>
+    <div class="panel panel-interactive mod-card" onclick="this.classList.toggle('open')">
+      <div class="mod-top">
+        <span class="mod-name">${p.name}</span>
+        <span class="mod-cap">${p.cap}</span>
       </div>
-      <p style="font-size:0.84rem; color:var(--muted); margin:0">${p.desc}</p>
-      <div class="plugin-import"><span class="tok-kw">bring</span> <span class="tok-ty">${p.name}</span></div>
+      <p class="mod-desc">${p.desc}</p>
+      <div style="font-family:var(--mono); font-size:0.72rem; color:var(--amber);">bring ${p.name} · click for API</div>
+      <div class="mod-sigs">
+        ${p.sigs.map(s => `<div><code>${escHtml(s)}</code></div>`).join("")}
+      </div>
     </div>`).join("");
 }
 
-function copyInstall() {
-  navigator.clipboard.writeText(document.getElementById("install-cmd").textContent);
-  const b = document.getElementById("copy-install-btn");
-  b.textContent = "Copied!";
-  setTimeout(() => b.textContent = "Copy", 1400);
+const benchData = {
+  fib: [
+    { name: "Zoren Native (-O3)", ms: 385.61, note: "41.6x faster than Python", color: "#f59e0b" },
+    { name: "Rust (-O3)", ms: 406.82, note: "1.05x slower", color: "#38bdf8" },
+    { name: "C++ Clang (-O3)", ms: 507.86, note: "1.32x slower", color: "#6366f1" },
+    { name: "Node.js (V8)", ms: 2288.48, note: "5.9x slower", color: "#64748b" },
+    { name: "Python 3.14", ms: 16046.95, note: "baseline", color: "#334155" }
+  ],
+  collatz: [
+    { name: "Zoren Native (-O3)", ms: 426.99, note: "69.8x faster than Python", color: "#f59e0b" },
+    { name: "Rust (-O3)", ms: 445.81, note: "1.04x slower", color: "#38bdf8" },
+    { name: "C++ Clang (-O3)", ms: 501.43, note: "1.17x slower", color: "#6366f1" },
+    { name: "Node.js (V8)", ms: 3677.20, note: "8.6x slower", color: "#64748b" },
+    { name: "Python 3.14", ms: 29804.18, note: "baseline", color: "#334155" }
+  ],
+  mc: [
+    { name: "Zoren Native (-O3)", ms: 415.55, note: "29.4x faster than Python", color: "#f59e0b" },
+    { name: "Rust (-O3)", ms: 418.46, note: "parity", color: "#38bdf8" },
+    { name: "C++ Clang (-O3)", ms: 466.41, note: "1.12x slower", color: "#6366f1" },
+    { name: "Node.js (V8)", ms: 2193.38, note: "5.3x slower", color: "#64748b" },
+    { name: "Python 3.14", ms: 12209.88, note: "baseline", color: "#334155" }
+  ],
+  vec: [
+    { name: "Rust (-O3)", ms: 136.42, note: "fastest", color: "#38bdf8" },
+    { name: "Zoren Native (-O3)", ms: 143.67, note: "36.1x faster than Python", color: "#f59e0b" },
+    { name: "C++ Clang (-O3)", ms: 161.17, note: "1.12x vs Zoren", color: "#6366f1" },
+    { name: "Node.js (V8)", ms: 783.63, note: "5.4x slower", color: "#64748b" },
+    { name: "Python 3.14", ms: 5184.46, note: "baseline", color: "#334155" }
+  ],
+  prime: [
+    { name: "C++ Clang (-O3)", ms: 93.57, note: "fastest", color: "#6366f1" },
+    { name: "Rust (-O3)", ms: 135.23, note: "fast", color: "#38bdf8" },
+    { name: "Zoren Native (-O3)", ms: 165.08, note: "5.5x faster than Python", color: "#f59e0b" },
+    { name: "Python 3.14", ms: 879.22, note: "5.3x slower", color: "#475569" },
+    { name: "Node.js (V8)", ms: 911.71, note: "5.5x slower", color: "#334155" }
+  ]
+};
+function selectBench(key, btn) {
+  document.querySelectorAll("#bench-tabs .tab").forEach(t => t.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const rows = benchData[key];
+  const maxMs = Math.max(...rows.map(r => r.ms));
+  document.getElementById("bench-bars").innerHTML = rows.map(r => {
+    const pct = Math.max(4, Math.round((r.ms / maxMs) * 100));
+    return `
+      <div class="bar-row">
+        <div class="bar-head">
+          <span><strong>${r.name}</strong> <span style="color:var(--muted); font-size:0.78rem">(${r.note})</span></span>
+          <span style="font-family:var(--mono)"><strong>${r.ms.toLocaleString()} ms</strong></span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${r.color}"></div></div>
+      </div>`;
+  }).join("");
+}
+
+function copyById(id, btn) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent);
+  btn.textContent = "copied";
+  setTimeout(() => btn.textContent = "copy", 1400);
 }
 function copyExampleCode() {
   navigator.clipboard.writeText(examples[activeExample].code);
   const b = document.getElementById("copy-code-btn");
-  b.textContent = "Copied!";
-  setTimeout(() => b.textContent = "Copy", 1400);
+  b.textContent = "copied";
+  setTimeout(() => b.textContent = "copy", 1400);
 }
 function copySolutionCode() {
   navigator.clipboard.writeText(devSolutions[activeSolution].code);
   const b = document.getElementById("sol-copy-btn");
-  b.textContent = "Copied!";
-  setTimeout(() => b.textContent = "Copy", 1400);
+  b.textContent = "copied";
+  setTimeout(() => b.textContent = "copy", 1400);
 }
-function copyCli(btn) {
+function copySibling(btn) {
   navigator.clipboard.writeText(btn.previousElementSibling.textContent);
-  btn.textContent = "Copied!";
-  setTimeout(() => btn.textContent = "Copy", 1400);
+  btn.textContent = "copied";
+  setTimeout(() => btn.textContent = "copy", 1400);
 }
 
 selectExample(0, document.querySelector("#example-tabs .tab"));
-selectSolution(0, document.querySelector("#sol-tabs .sol-item"));
+selectSolution(0, document.querySelector("#sol-tabs .sol-btn"));
 selectBench("fib", document.querySelector("#bench-tabs .tab"));
 renderPlugins();
 </script>
