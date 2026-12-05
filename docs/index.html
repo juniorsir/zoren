@@ -23,10 +23,10 @@
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
   body {
     margin: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--bg);
     background-image:
@@ -82,11 +82,16 @@
   }
   .nav {
     display: flex; align-items: center; gap: 1.15rem; font-size: 0.85rem;
-    overflow-x: auto; scrollbar-width: none;
   }
-  .nav::-webkit-scrollbar { display: none; }
   .nav a { color: var(--muted); white-space: nowrap; font-weight: 500; }
   .nav a:hover { color: var(--text); text-decoration: none; }
+  .nav-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+  .menu-btn {
+    display: none; align-items: center; justify-content: center;
+    width: 38px; height: 34px; border-radius: 7px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-strong);
+    color: var(--text); font-size: 1rem; font-family: inherit;
+  }
   .repo-link {
     font-family: var(--mono); font-size: 0.78rem; font-weight: 600; color: var(--text);
     padding: 0.34rem 0.75rem; border-radius: 7px; border: 1px solid var(--border-strong);
@@ -94,11 +99,12 @@
   }
   .repo-link:hover { border-color: var(--amber); color: var(--amber); text-decoration: none; }
 
-  /* Hero */
+  /* Hero (min-width:0 stops grid blowout on mobile) */
   .hero {
     padding: 3rem 0 2.2rem;
     display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.75rem; align-items: start;
   }
+  .hero > *, .sol-grid > *, .grid-2 > *, .grid-3 > * { min-width: 0; max-width: 100%; }
   .spec-line {
     font-family: var(--mono); font-size: 0.75rem; color: var(--amber);
     letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.75rem;
@@ -125,8 +131,13 @@
     padding: 0.52rem 0.58rem 0.52rem 0.85rem; border-radius: 9px;
     background: #0b0e14; border: 1px solid var(--border-strong);
     font-family: var(--mono); font-size: 0.8rem; color: #e5e7eb;
+    max-width: 100%; overflow: hidden;
   }
-  .cmd-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmd-text {
+    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; flex: 1; min-width: 0;
+  }
+  .cmd-text::-webkit-scrollbar { display: none; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
     cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.84rem;
@@ -297,8 +308,48 @@
   }
 
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; padding-top: 2rem; }
+    .hero { grid-template-columns: 1fr; padding-top: 2rem; gap: 1.35rem; }
     .sol-grid { grid-template-columns: 1fr; }
+    .sol-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+  }
+  @media (max-width: 760px) {
+    .menu-btn { display: inline-flex; }
+    .nav {
+      display: none; position: absolute; top: 56px; left: 0; right: 0;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: rgba(10, 13, 19, 0.96); backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-strong); padding: 0.35rem 1.2rem 0.75rem;
+    }
+    .nav.open { display: flex; }
+    .nav a { padding: 0.65rem 0; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    .nav a:last-child { border-bottom: none; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 0.85rem; }
+    section { margin: 2.5rem 0; }
+    .hero { padding: 1.5rem 0 1.4rem; }
+    h1 { font-size: 1.82rem; }
+    .lead { font-size: 0.94rem; }
+    .hero-actions .btn { flex: 1 1 auto; min-height: 42px; }
+    .meta-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.85rem; }
+    .sol-list { grid-template-columns: 1fr; }
+    .code-body { font-size: 0.76rem; }
+    .ln { min-width: 1.5rem; padding-right: 0.6rem; }
+    .code-line { padding: 0 0.65rem; }
+    .tab, .mini-tab { min-height: 36px; display: inline-flex; align-items: center; }
+    .mod-controls { flex-direction: column; align-items: stretch; }
+    .search-input { max-width: none; width: 100%; }
+    /* Stack Syntax Table cleanly on narrow phones */
+    table.spec thead { display: none; }
+    table.spec, table.spec tbody, table.spec tr, table.spec td { display: block; width: 100%; }
+    table.spec tr { padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--border-strong); }
+    table.spec tr:last-child { border-bottom: none; }
+    table.spec td { border: none; padding: 0.18rem 0; }
+    table.spec td:first-child { font-size: 0.92rem; color: var(--amber); margin-bottom: 0.2rem; }
+    .dev-card { padding: 1.15rem; gap: 1rem; }
+    .dev-avatar { width: 64px; height: 64px; }
+    .dev-meta { gap: 0.45rem 0.9rem; }
+    footer { flex-direction: column; align-items: center; text-align: center; }
   }
 </style>
 </head>
@@ -314,15 +365,18 @@
       <span>Zoren</span>
       <span class="ver-tag">4.7.5</span>
     </a>
-    <nav class="nav">
-      <a href="#playground">Playground</a>
-      <a href="#grammar">Syntax</a>
-      <a href="#solutions">Fixes</a>
-      <a href="#plugins">Modules</a>
-      <a href="#benchmarks">Benchmarks</a>
-      <a href="#developer">Maintainer</a>
+    <nav class="nav" id="main-nav">
+      <a href="#playground" onclick="closeMobileNav()">Playground</a>
+      <a href="#grammar" onclick="closeMobileNav()">Syntax</a>
+      <a href="#solutions" onclick="closeMobileNav()">Fixes</a>
+      <a href="#plugins" onclick="closeMobileNav()">Modules</a>
+      <a href="#benchmarks" onclick="closeMobileNav()">Benchmarks</a>
+      <a href="#developer" onclick="closeMobileNav()">Maintainer</a>
     </nav>
-    <a class="repo-link" href="https://github.com/juniorsir/zoren">github/zoren</a>
+    <div class="nav-right">
+      <a class="repo-link" href="https://github.com/juniorsir/zoren">github/zoren</a>
+      <button class="menu-btn" id="menu-toggle" aria-label="Toggle navigation" onclick="toggleMobileNav()">☰</button>
+    </div>
   </div>
 </header>
 
@@ -1032,6 +1086,13 @@ function copySibling(btn) {
   navigator.clipboard.writeText(btn.previousElementSibling.textContent);
   btn.textContent = "copied";
   setTimeout(() => btn.textContent = "copy", 1400);
+}
+
+function toggleMobileNav() {
+  document.getElementById("main-nav").classList.toggle("open");
+}
+function closeMobileNav() {
+  document.getElementById("main-nav").classList.remove("open");
 }
 
 selectExample(0, document.querySelector("#example-tabs .tab"));
