@@ -9,11 +9,12 @@
 <style>
   :root {
     --bg: #04070c;
-    --bg-elev: #09101a;
-    --card: rgba(11, 18, 30, 0.82);
-    --card-solid: #0b121e;
-    --border: rgba(0, 229, 195, 0.16);
-    --border-bright: rgba(0, 229, 195, 0.48);
+    --bg-elev: rgba(11, 19, 32, 0.58);
+    --card: rgba(13, 22, 38, 0.52);
+    --card-solid: rgba(11, 18, 30, 0.72);
+    --glass-highlight: rgba(255, 255, 255, 0.14);
+    --border: rgba(0, 229, 195, 0.22);
+    --border-bright: rgba(0, 229, 195, 0.55);
     --teal: #00e5c3;
     --amber: #f59e0b;
     --violet: #a78bfa;
@@ -26,25 +27,38 @@
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
+    overflow-x: hidden;
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background:
-      radial-gradient(ellipse 80% 45% at 18% -5%, rgba(0, 229, 195, 0.13), transparent 60%),
-      radial-gradient(ellipse 70% 45% at 88% 8%, rgba(245, 158, 11, 0.10), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 50% 60%, rgba(167, 139, 250, 0.06), transparent 65%),
-      var(--bg);
+    background: var(--bg);
     color: var(--text);
     line-height: 1.6;
   }
+  /* Ambient Glassmorphic Aurora Orbs */
+  .aurora-bg {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 45% at 15% -5%, rgba(0, 229, 195, 0.18), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 88% 8%, rgba(245, 158, 11, 0.13), transparent 60%),
+      radial-gradient(ellipse 60% 45% at 50% 65%, rgba(167, 139, 250, 0.11), transparent 65%);
+  }
+  .bg-orb {
+    position: absolute; border-radius: 999px; filter: blur(95px); opacity: 0.36;
+  }
+  .orb-1 { width: 420px; height: 420px; top: 8%; left: -120px; background: #00e5c3; }
+  .orb-2 { width: 380px; height: 380px; top: 42%; right: -110px; background: #8b5cf6; }
+  .orb-3 { width: 340px; height: 340px; bottom: 4%; left: 26%; background: #f59e0b; opacity: 0.22; }
   a { color: var(--teal); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 1.25rem; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 1.25rem; position: relative; }
 
-  /* Sticky Top Navigation */
+  /* Sticky Glass Navigation */
   .topbar {
     position: sticky; top: 0; z-index: 50;
-    backdrop-filter: blur(16px);
-    background: rgba(4, 7, 12, 0.82);
-    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    background: rgba(6, 11, 20, 0.62);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.6);
   }
   .topbar-inner {
     display: flex; align-items: center; justify-content: space-between;
@@ -91,9 +105,12 @@
   }
   .install-box {
     display: inline-flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; justify-content: center;
-    background: rgba(9, 16, 26, 0.95); border: 1px solid var(--border-bright); border-radius: 14px;
-    padding: 0.65rem 0.75rem 0.65rem 1.2rem; margin: 0 auto 1.75rem;
-    box-shadow: 0 12px 40px -12px rgba(0, 229, 195, 0.22);
+    background: rgba(12, 21, 36, 0.62);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(0, 229, 195, 0.42); border-radius: 16px;
+    padding: 0.68rem 0.78rem 0.68rem 1.25rem; margin: 0 auto 1.75rem;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 45px -14px rgba(0, 229, 195, 0.25);
   }
   .install-cmd { font-family: var(--mono); font-size: 0.88rem; color: #e2e8f0; word-break: break-all; }
   .btn {
@@ -116,10 +133,17 @@
     gap: 1rem; margin: 2.5rem 0 3.75rem;
   }
   .stat {
-    background: var(--card); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 14px;
-    padding: 1.25rem; text-align: center; transition: border-color 0.2s, transform 0.2s;
+    background: var(--card);
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px;
+    padding: 1.25rem; text-align: center; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 14px 35px -18px rgba(0, 0, 0, 0.7);
   }
-  .stat:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+  .stat:hover {
+    border-color: var(--border-bright); transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 18px 40px -16px rgba(0, 229, 195, 0.22);
+  }
   .stat-val {
     font-size: 1.95rem; font-weight: 800;
     background: linear-gradient(135deg, #ffffff, var(--teal));
@@ -142,22 +166,34 @@
   .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
 
   .card {
-    background: var(--card); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 14px;
-    padding: 1.35rem; transition: border-color 0.2s;
+    background: var(--card);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px;
+    padding: 1.35rem; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px -20px rgba(0, 0, 0, 0.72);
   }
-  .card:hover { border-color: var(--border-bright); }
+  .card:hover {
+    border-color: var(--border-bright); transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 20px 44px -18px rgba(0, 229, 195, 0.18);
+  }
   .card h3 { margin: 0 0 0.45rem; font-size: 1.06rem; }
   .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
 
-  /* Zoren Custom Code Chamber Window & Syntax Colors */
+  /* Zoren Custom Glass Code Window & Syntax Colors */
   .code-win {
-    background: #060b14; border: 1px solid rgba(0, 229, 195, 0.22); border-radius: 14px;
-    overflow: hidden; box-shadow: 0 22px 50px -18px rgba(0, 0, 0, 0.78);
+    background: rgba(7, 13, 24, 0.72);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    border: 1px solid rgba(0, 229, 195, 0.28); border-radius: 18px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 26px 55px -18px rgba(0, 0, 0, 0.82);
   }
   .code-head {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
-    padding: 0.65rem 1rem; background: linear-gradient(90deg, rgba(0, 229, 195, 0.08), rgba(11, 18, 30, 0.95));
-    border-bottom: 1px solid rgba(0, 229, 195, 0.16);
+    padding: 0.7rem 1rem;
+    background: linear-gradient(90deg, rgba(0, 229, 195, 0.11), rgba(15, 24, 42, 0.55));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   }
   .win-sigil { display: inline-flex; align-items: center; gap: 0.55rem; }
   .sigil-pill {
@@ -261,10 +297,14 @@
   }
   .search-input:focus { border-color: var(--teal); }
   .plugin-card {
-    background: rgba(11, 18, 30, 0.88); border: 1px solid rgba(148, 163, 184, 0.16);
-    border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.45rem;
+    background: var(--card);
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px; padding: 1rem; display: flex; flex-direction: column; gap: 0.45rem;
+    box-shadow: inset 0 1px 0 var(--glass-highlight); transition: border-color 0.2s, transform 0.2s;
   }
-  .plugin-card:hover { border-color: var(--border-bright); }
+  .plugin-card:hover { border-color: var(--border-bright); transform: translateY(-2px); }
   .plugin-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   .plugin-name { font-family: var(--mono); font-weight: 700; font-size: 0.92rem; color: var(--teal); }
   .cap-badge {
@@ -283,8 +323,68 @@
     border-radius: 6px; margin-bottom: 0.5rem;
   }
 
+  /* CLI Deck Cards & Security Pills */
+  .cli-card {
+    background: var(--card);
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 1rem;
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
+    display: flex; flex-direction: column; gap: 0.55rem; transition: border-color 0.2s, transform 0.2s;
+  }
+  .cli-card:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+  .cli-cmd-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    background: rgba(4, 7, 12, 0.72); border: 1px solid rgba(0, 229, 195, 0.2);
+    border-radius: 9px; padding: 0.48rem 0.7rem; font-family: var(--mono); font-size: 0.82rem; color: var(--teal);
+  }
+  .cli-copy {
+    background: rgba(0, 229, 195, 0.14); border: 1px solid rgba(0, 229, 195, 0.35);
+    color: var(--teal); border-radius: 6px; padding: 0.18rem 0.5rem; font-size: 0.72rem; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .sec-pills { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.25rem; }
+  .sec-pill {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.42rem 0.85rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    background: rgba(13, 22, 38, 0.55); backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 229, 195, 0.25); color: #e2e8f0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  /* Glassy Developer Card */
+  .dev-glass {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, rgba(16, 28, 48, 0.62), rgba(10, 17, 30, 0.52));
+    backdrop-filter: blur(26px) saturate(175%);
+    -webkit-backdrop-filter: blur(26px) saturate(175%);
+    border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px;
+    padding: 2rem; display: flex; align-items: center; gap: 1.75rem; flex-wrap: wrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 28px 60px -22px rgba(0, 229, 195, 0.22);
+  }
+  .dev-avatar-ring {
+    position: relative; width: 102px; height: 102px; border-radius: 999px; padding: 3px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--teal), var(--amber), var(--violet));
+    box-shadow: 0 0 28px rgba(0, 229, 195, 0.35);
+  }
+  .dev-avatar {
+    width: 100%; height: 100%; border-radius: 999px; object-fit: cover; display: block;
+    background: #09101a;
+  }
+  .dev-info { flex: 1; min-width: 240px; }
+  .dev-top { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 0.35rem; }
+  .dev-name { font-size: 1.45rem; font-weight: 800; color: #fff; margin: 0; }
+  .dev-handle {
+    font-family: var(--mono); font-size: 0.85rem; color: var(--teal);
+    padding: 0.18rem 0.6rem; border-radius: 999px;
+    background: rgba(0, 229, 195, 0.12); border: 1px solid rgba(0, 229, 195, 0.35);
+  }
+  .dev-role { font-weight: 700; color: var(--amber); font-size: 0.92rem; margin-bottom: 0.45rem; }
+  .dev-meta { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.84rem; color: var(--muted); margin: 0.65rem 0 1rem; }
+  .dev-actions { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+
   footer {
-    border-top: 1px solid rgba(148, 163, 184, 0.16); padding: 2.2rem 0 3rem; margin-top: 4rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 2.2rem 0 3rem; margin-top: 4rem;
     text-align: center; color: var(--muted); font-size: 0.88rem;
   }
   @media (max-width: 640px) {
@@ -295,6 +395,11 @@
 </style>
 </head>
 <body>
+<div class="aurora-bg" aria-hidden="true">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+</div>
 
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -316,7 +421,9 @@
       <a href="#identity">Identity</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#plugins">Plugins</a>
+      <a href="#cli">CLI</a>
       <a href="#tooling">Tooling</a>
+      <a href="#developer">Developer</a>
       <a class="nav-cta" href="https://github.com/juniorsir/zoren">★ GitHub</a>
     </nav>
   </div>
@@ -325,7 +432,7 @@
 <div class="wrap">
   <section class="hero">
     <div class="pill">▲ Flows • Chambers • Hardware Enclaves • AArch64 &amp; Wasm</div>
-    <h1>Flow First. Security Built In.<br>Native Speed Without Rust Noise.</h1>
+    <h1>Flow First. Security Built In.<br>Pure Signal, Zero Noise.</h1>
     <p class="subtitle">
       <strong>Zoren</strong> has its own language identity: write expressive pipelines using <code>flow</code>,
       <code>bind</code>, <code>flex</code>, <code>deliver</code>, <code>post(...)</code>, and <code>chamber</code> sandboxes
@@ -482,6 +589,15 @@
         <p>Stack Canaries, PIE/ASLR, Full RELRO, ARM64 PAC/BTI, and compile-time capability verification.</p>
       </div>
     </div>
+
+    <div class="sec-pills">
+      <span class="sec-pill">🛡 ARM64 PAC / BTI</span>
+      <span class="sec-pill">🔒 Stack Canaries (SSP)</span>
+      <span class="sec-pill">⚡ Full RELRO + PIE/ASLR</span>
+      <span class="sec-pill">🧬 Hardware MTE Support</span>
+      <span class="sec-pill">🧪 Zero-Trust Chambers</span>
+      <span class="sec-pill">🌐 Wasm32 + Browser Relay</span>
+    </div>
   </section>
 
   <!-- Interactive Benchmarks -->
@@ -525,6 +641,48 @@
     <div class="grid-3" id="plugin-grid"></div>
   </section>
 
+  <!-- CLI Command Deck -->
+  <section id="cli">
+    <div class="sec-head">
+      <div class="sec-kicker">Everyday Developer CLI</div>
+      <h2>One Binary. Instant Actions.</h2>
+      <p class="sec-sub">Start interactive experiments, compile native executables, ship Wasm web apps, or explore 101+ plugins in seconds.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="cli-card">
+        <h3>Interactive REPL Studio</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:0">Launch Zoren’s zero-ceremony REPL with instant evaluation &amp; <code>post(...)</code>.</p>
+        <div class="cli-cmd-row"><span>zoren</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      </div>
+      <div class="cli-card">
+        <h3>Instant One-Liner Eval</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:0">Compile &amp; evaluate expressions or <code>post(...)</code> snippets inline.</p>
+        <div class="cli-cmd-row"><span>zoren -e 'post("Hi!")'</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      </div>
+      <div class="cli-card">
+        <h3>Run &amp; Native Build</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:0">Run scripts directly or emit standalone hardened AArch64 executables.</p>
+        <div class="cli-cmd-row"><span>zoren build app.zor</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      </div>
+      <div class="cli-card">
+        <h3>Plugin Package Manager</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:0">Inspect, scaffold, search, and verify Zoren’s 101+ built-in plugins.</p>
+        <div class="cli-cmd-row"><span>zoren plugin list</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      </div>
+      <div class="cli-card">
+        <h3>Wasm + Browser Relay</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:0">Compile <code>.zor</code> apps directly to WebAssembly with live local hosting.</p>
+        <div class="cli-cmd-row"><span>zoren web app.zor</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      </div>
+      <div class="cli-card">
+        <h3>AST Linter &amp; Doctor</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:0">Run unused-variable lint checks, security range audits &amp; doc generation.</p>
+        <div class="cli-cmd-row"><span>zoren doctor src/</span><button class="cli-copy" onclick="copyCli(this)">Copy</button></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Editor & Tooling Matrix -->
   <section id="tooling">
     <div class="sec-head">
@@ -545,6 +703,41 @@
       <div class="card">
         <h3>CLI, REPL &amp; Python SDK</h3>
         <p>One-liner <code>zoren -e</code>, zero-ceremony REPL with <code>post(...)</code>, <code>zoren web</code> (Wasm), and <code>pyzoren</code> FFI.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Developer Card -->
+  <section id="developer">
+    <div class="sec-head">
+      <div class="sec-kicker">Creator &amp; Maintainer</div>
+      <h2>Meet the Developer Behind Zoren</h2>
+    </div>
+
+    <div class="dev-glass">
+      <div class="dev-avatar-ring">
+        <img class="dev-avatar" src="https://avatars.githubusercontent.com/u/140545024?v=4" alt="Pradeep (@juniorsir) avatar" onerror="this.style.display='none'">
+      </div>
+      <div class="dev-info">
+        <div class="dev-top">
+          <h3 class="dev-name">Pradeep</h3>
+          <span class="dev-handle">@juniorsir</span>
+        </div>
+        <div class="dev-role">Creator &amp; Lead Architect of Zoren</div>
+        <p style="margin:0; color:var(--muted); font-size:0.94rem">
+          Designing Zoren with an original developer-friendly syntax — replacing noisy systems boilerplate with intuitive
+          <code>flow</code>, <code>bind</code>/<code>flex</code>, <code>post(...)</code>, <code>|&gt;</code> pipelines, and hardware-hardened <code>chamber</code> security.
+        </p>
+        <div class="dev-meta">
+          <span>📍 Sapotra, Karauli</span>
+          <span>📦 23 Public Repositories</span>
+          <span>⚡ Zoren v1.0.0 Active</span>
+        </div>
+        <div class="dev-actions">
+          <a class="btn btn-primary btn-sm" href="https://github.com/juniorsir">★ Follow @juniorsir</a>
+          <a class="btn btn-sm" href="https://github.com/juniorsir/zoren">Explore Zoren Repo</a>
+          <a class="btn btn-sm" href="https://github.com/juniorsir/zoren/releases/tag/v1.0.0">v1.0.0 Release</a>
+        </div>
       </div>
     </div>
   </section>
@@ -694,6 +887,12 @@ function copyExampleCode() {
   const b = document.getElementById("copy-code-btn");
   b.textContent = "Copied!";
   setTimeout(() => b.textContent = "Copy", 1500);
+}
+
+function copyCli(btn) {
+  navigator.clipboard.writeText(btn.previousElementSibling.textContent);
+  btn.textContent = "Copied!";
+  setTimeout(() => btn.textContent = "Copy", 1400);
 }
 
 // Zoren Identity Panel
