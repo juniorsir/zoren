@@ -1,0 +1,75 @@
+// Zoren Semantic Versioning (SemVer) Parser & Comparator (plugins/semver.zor)
+// Parses MAJOR.MINOR.PATCH strings, compares precedence, and checks ^caret compatibility.
+
+bring text
+
+open flow semver_major(ver: Text) -> Int {
+    flex v = ver
+    if starts_with(v, "v") {
+        v = str_slice(v, 1, length(v))
+    }
+    flex dot1 = str_find(v, ".")
+    if dot1 <= 0 { deliver to_int(v) }
+    deliver to_int(str_slice(v, 0, dot1))
+}
+
+open flow semver_minor(ver: Text) -> Int {
+    flex v = ver
+    if starts_with(v, "v") {
+        v = str_slice(v, 1, length(v))
+    }
+    flex dot1 = str_find(v, ".")
+    if dot1 < 0 { deliver 0 }
+    flex rem = str_slice(v, dot1 + 1, length(v))
+    flex dot2 = str_find(rem, ".")
+    if dot2 <= 0 { deliver to_int(rem) }
+    deliver to_int(str_slice(rem, 0, dot2))
+}
+
+open flow semver_patch(ver: Text) -> Int {
+    flex v = ver
+    if starts_with(v, "v") {
+        v = str_slice(v, 1, length(v))
+    }
+    flex dot1 = str_find(v, ".")
+    if dot1 < 0 { deliver 0 }
+    flex rem = str_slice(v, dot1 + 1, length(v))
+    flex dot2 = str_find(rem, ".")
+    if dot2 < 0 { deliver 0 }
+    flex tail = str_slice(rem, dot2 + 1, length(rem))
+    flex dash = str_find(tail, "-")
+    if dash >= 0 {
+        tail = str_slice(tail, 0, dash)
+    }
+    deliver to_int(tail)
+}
+
+// Returns -1 if a < b, 0 if a == b, 1 if a > b.
+open flow semver_compare(a: Text, b: Text) -> Int {
+    flex ma = semver_major(a)
+    flex mb = semver_major(b)
+    if ma < mb { deliver -1 }
+    if ma > mb { deliver 1 }
+
+    flex na = semver_minor(a)
+    flex nb = semver_minor(b)
+    if na < nb { deliver -1 }
+    if na > nb { deliver 1 }
+
+    flex pa = semver_patch(a)
+    flex pb = semver_patch(b)
+    if pa < pb { deliver -1 }
+    if pa > pb { deliver 1 }
+    deliver 0
+}
+
+// Checks whether candidate satisfies ^min_ver (^M.m.p compatibility).
+open flow semver_satisfies_caret(candidate: Text, min_ver: Text) -> Bool {
+    if semver_compare(candidate, min_ver) < 0 { deliver false }
+    flex cmaj = semver_major(candidate)
+    flex mmaj = semver_major(min_ver)
+    if mmaj == 0 {
+        deliver cmaj == 0 && semver_minor(candidate) == semver_minor(min_ver)
+    }
+    deliver cmaj == mmaj
+}

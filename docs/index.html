@@ -389,7 +389,7 @@
       <p class="lead">
         Zoren compiles top-level scripts built with <code>flow</code>, <code>bind</code>/<code>flex</code>,
         <code>post(...)</code>, and <code>|&gt;</code> dataflows straight to native AArch64 binaries or WebAssembly —
-        shipping with 101+ audited built-in modules and zero external package sprawl.
+        shipping with 108 audited built-in modules and zero external package sprawl.
       </p>
 
       <div class="install-wrap">
@@ -406,14 +406,14 @@
 
       <div class="hero-actions">
         <a class="btn btn-amber" href="https://github.com/juniorsir/zoren/releases/tag/v4.7.5">Download v4.7.5</a>
-        <a class="btn" href="#plugins">Browse 101+ Modules</a>
+        <a class="btn" href="#plugins">Browse 108 Modules</a>
         <a class="btn" href="https://github.com/juniorsir/zoren/blob/master/README.md">README</a>
       </div>
 
       <div class="meta-strip">
         <span>Tests: <strong>300 / 300</strong></span>
         <span>Fib(38): <strong>385.6 ms</strong></span>
-        <span>Modules: <strong>101+</strong></span>
+        <span>Modules: <strong>108</strong></span>
         <span>Hardening: <strong>PAC/BTI + SSP + RELRO</strong></span>
       </div>
     </div>
@@ -599,17 +599,18 @@
         <h2 class="sec-title">Built-In Module &amp; Signature Browser</h2>
         <p class="sec-sub">Click any module card below to inspect verified exported flow signatures and copy its <code>bring</code> import.</p>
       </div>
-      <span class="sec-label">101+ modules included</span>
+      <span class="sec-label">108 modules included</span>
     </div>
 
     <div class="mod-controls">
       <input class="search-input" id="plugin-search" type="text" placeholder="filter modules or functions..." oninput="renderPlugins()">
       <div class="tabs" style="margin:0" id="plugin-cats">
-        <button class="tab active" onclick="filterPlugins('all', this)">all</button>
+        <button class="tab active" onclick="filterPlugins('all', this)">all (21 featured)</button>
         <button class="tab" onclick="filterPlugins('web', this)">web</button>
         <button class="tab" onclick="filterPlugins('sec', this)">security</button>
         <button class="tab" onclick="filterPlugins('dist', this)">distributed</button>
         <button class="tab" onclick="filterPlugins('ai', this)">ai/data</button>
+        <button class="tab" onclick="filterPlugins('util', this)">cli/util</button>
       </div>
     </div>
 
@@ -657,8 +658,8 @@
         <div class="cmd-bar"><span class="cmd-text">zoren build main.zor</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
       <div class="panel pad">
-        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">LINTER, DOCS &amp; WASM</div>
-        <div class="cmd-bar"><span class="cmd-text">zoren check &amp;&amp; zoren web app.zor</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">PLUGINS, LINT &amp; LSP</div>
+        <div class="cmd-bar"><span class="cmd-text">zoren plugin list</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
     </div>
   </section>
@@ -973,6 +974,51 @@ const plugins = [
     name: "zstandard_frame", cat: "ai", cap: "PureMemory",
     desc: "RFC 8878 Zstandard frame descriptor & block header inspector.",
     sigs: ["Frame magic, window descriptor, and block header decoding"]
+  },
+  {
+    name: "csv_parser", cat: "util", cap: "PureMemory",
+    desc: "Fast CSV field extractor and spreadsheet formula-injection guard.",
+    sigs: ["csv_count_cols(row: Text) -> Int", "csv_get_cell(row: Text, col_idx: Int) -> Text", "csv_escape_cell(raw: Text) -> Text"]
+  },
+  {
+    name: "semver", cat: "util", cap: "PureMemory",
+    desc: "Semantic Versioning parser, comparator, and ^caret range matcher.",
+    sigs: ["semver_compare(a: Text, b: Text) -> Int", "semver_satisfies_caret(candidate: Text, min_ver: Text) -> Bool"]
+  },
+  {
+    name: "url_parser", cat: "web", cap: "PureMemory",
+    desc: "URI/URL scheme, host, port, query extractor & SSRF private-IP guard.",
+    sigs: ["url_host(url: Text) -> Text", "url_port(url: Text) -> Int", "url_query_param(url: Text, key: Text) -> Text", "url_is_safe_public(url: Text) -> Bool"]
+  },
+  {
+    name: "slugify", cat: "util", cap: "PureMemory",
+    desc: "URL slug normalizer and path-traversal safe filename scrubber.",
+    sigs: ["slug_normalize(title: Text) -> Text", "slug_safe_filename(name: Text) -> Text"]
+  },
+  {
+    name: "env_loader", cat: "util", cap: "PureMemory",
+    desc: "Zero-dependency .env file key/int/bool parser with quote stripping.",
+    sigs: ["env_get(dotenv: Text, key: Text, fallback: Text) -> Text", "env_get_int(dotenv: Text, key: Text, fallback: Int) -> Int", "env_get_bool(dotenv: Text, key: Text, fallback: Bool) -> Bool"]
+  },
+  {
+    name: "cron_parser", cat: "util", cap: "PureMemory",
+    desc: "5-field cron schedule syntax validator and step/wildcard matcher.",
+    sigs: ["cron_is_valid(expr: Text) -> Bool", "cron_matches(expr: Text, minute: Int, hour: Int) -> Bool"]
+  },
+  {
+    name: "base58_codec", cat: "sec", cap: "Crypto",
+    desc: "Ambiguity-free Base58 validator, u64 encoder & SHA-256 short fingerprint.",
+    sigs: ["b58_is_valid(token: Text) -> Bool", "b58_encode_u64(val: Int) -> Text", "b58_short_fingerprint(input: Text) -> Text"]
+  },
+  {
+    name: "circuit_breaker", cat: "dist", cap: "PureMemory",
+    desc: "Fault-tolerance Closed/Open/HalfOpen circuit breaker state machine.",
+    sigs: ["circuit_breaker_new(thresh: Int, timeout_ms: Int) -> Int", "circuit_breaker_allow_request(cb: Int) -> Bool"]
+  },
+  {
+    name: "retry_backoff", cat: "dist", cap: "PureMemory",
+    desc: "Exponential backoff, jitter, and transient retry budget helpers.",
+    sigs: ["Deterministic retry window & exponential cap calculation"]
   }
 ];
 

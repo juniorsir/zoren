@@ -1,0 +1,55 @@
+// Zoren CSV Parser & Formula-Injection Safe Formatter (plugins/csv_parser.zor)
+// Lightweight CSV field splitter, cell extractor, and formula-injection guard.
+
+bring text
+bring security
+
+open flow csv_count_cols(row: Text) -> Int {
+    flex trimmed = str_trim(row)
+    flex tlen = length(trimmed)
+    if tlen == 0 { deliver 0 }
+    flex count = 1
+    flex rest = trimmed
+    for i in 0..tlen {
+        flex pos = str_find(rest, ",")
+        if pos < 0 { break }
+        count = count + 1
+        rest = str_slice(rest, pos + 1, length(rest))
+    }
+    deliver count
+}
+
+open flow csv_get_cell(row: Text, col_idx: Int) -> Text {
+    if col_idx < 0 { deliver "" }
+    flex rest = str_trim(row)
+    flex cur = 0
+    flex limit = length(rest) + 1
+    for step in 0..limit {
+        flex pos = str_find(rest, ",")
+        if pos < 0 {
+            if cur == col_idx { deliver str_trim(rest) }
+            deliver ""
+        }
+        if cur == col_idx {
+            deliver str_trim(str_slice(rest, 0, pos))
+        }
+        rest = str_slice(rest, pos + 1, length(rest))
+        cur = cur + 1
+    }
+    deliver ""
+}
+
+// Neutralizes spreadsheet formula injection (=, +, -, @) and wraps fields containing commas/quotes.
+open flow csv_escape_cell(raw: Text) -> Text {
+    flex s = raw
+    if starts_with(s, "=") || starts_with(s, "+") || starts_with(s, "-") || starts_with(s, "@") {
+        s = str_concat("'", s)
+    }
+    if contains(s, "\"") {
+        s = replace(s, "\"", "\"\"")
+    }
+    if contains(s, ",") || contains(s, "\"") || contains(s, "\n") {
+        deliver str_concat("\"", str_concat(s, "\""))
+    }
+    deliver s
+}

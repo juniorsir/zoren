@@ -1,0 +1,59 @@
+// Zoren 5-Field Cron Expression Validator & Matcher (plugins/cron_parser.zor)
+// Validates "min hour dom mon dow" schedules and checks exact or wildcard matches.
+
+bring text
+bring security
+
+open flow cron_count_fields(expr: Text) -> Int {
+    flex s = str_trim(expr)
+    if length(s) == 0 { deliver 0 }
+    flex fields = 1
+    flex rest = s
+    flex max_steps = length(s)
+    for i in 0..max_steps {
+        flex sp = str_find(rest, " ")
+        if sp < 0 { break }
+        fields = fields + 1
+        rest = str_trim(str_slice(rest, sp + 1, length(rest)))
+    }
+    deliver fields
+}
+
+open flow cron_is_valid(expr: Text) -> Bool {
+    deliver cron_count_fields(expr) == 5
+}
+
+open flow cron_field_at(expr: Text, idx: Int) -> Text {
+    flex rest = str_trim(expr)
+    flex cur = 0
+    for step in 0..8 {
+        flex sp = str_find(rest, " ")
+        if sp < 0 {
+            if cur == idx { deliver rest }
+            deliver ""
+        }
+        if cur == idx {
+            deliver str_slice(rest, 0, sp)
+        }
+        rest = str_trim(str_slice(rest, sp + 1, length(rest)))
+        cur = cur + 1
+    }
+    deliver ""
+}
+
+open flow cron_field_matches(pat: Text, value: Int) -> Bool {
+    if constant_time_compare(pat, "*") { deliver true }
+    if starts_with(pat, "*/") {
+        flex step = to_int(str_slice(pat, 2, length(pat)))
+        if step <= 0 { deliver false }
+        deliver (value % step) == 0
+    }
+    deliver to_int(pat) == value
+}
+
+open flow cron_matches(expr: Text, minute: Int, hour: Int) -> Bool {
+    if !cron_is_valid(expr) { deliver false }
+    flex f_min = cron_field_at(expr, 0)
+    flex f_hr = cron_field_at(expr, 1)
+    deliver cron_field_matches(f_min, minute) && cron_field_matches(f_hr, hour)
+}

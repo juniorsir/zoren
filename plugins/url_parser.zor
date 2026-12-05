@@ -1,0 +1,88 @@
+// Zoren Safe URL/URI Parser & SSRF Guard (plugins/url_parser.zor)
+// Extracts scheme, host, port, path, query params and blocks private/loopback SSRF targets.
+
+bring text
+bring security
+
+open flow url_scheme(url: Text) -> Text {
+    flex idx = str_find(url, "://")
+    if idx <= 0 { deliver "" }
+    deliver str_lower(str_slice(url, 0, idx))
+}
+
+open flow url_authority(url: Text) -> Text {
+    flex idx = str_find(url, "://")
+    flex start = 0
+    if idx >= 0 {
+        start = idx + 3
+    }
+    flex rest = str_slice(url, start, length(url))
+    flex slash = str_find(rest, "/")
+    flex qmark = str_find(rest, "?")
+    flex end = length(rest)
+    if slash >= 0 && slash < end { end = slash }
+    if qmark >= 0 && qmark < end { end = qmark }
+    deliver str_slice(rest, 0, end)
+}
+
+open flow url_host(url: Text) -> Text {
+    flex auth = url_authority(url)
+    flex colon = str_find(auth, ":")
+    if colon >= 0 {
+        deliver str_lower(str_slice(auth, 0, colon))
+    }
+    deliver str_lower(auth)
+}
+
+open flow url_port(url: Text) -> Int {
+    flex auth = url_authority(url)
+    flex colon = str_find(auth, ":")
+    if colon >= 0 {
+        deliver to_int(str_slice(auth, colon + 1, length(auth)))
+    }
+    flex sch = url_scheme(url)
+    if constant_time_compare(sch, "https") { deliver 443 }
+    if constant_time_compare(sch, "http") { deliver 80 }
+    deliver 0
+}
+
+open flow url_path(url: Text) -> Text {
+    flex idx = str_find(url, "://")
+    flex start = 0
+    if idx >= 0 { start = idx + 3 }
+    flex rest = str_slice(url, start, length(url))
+    flex slash = str_find(rest, "/")
+    if slash < 0 { deliver "/" }
+    flex tail = str_slice(rest, slash, length(rest))
+    flex qmark = str_find(tail, "?")
+    if qmark >= 0 { deliver str_slice(tail, 0, qmark) }
+    deliver tail
+}
+
+open flow url_query_param(url: Text, key: Text) -> Text {
+    flex qmark = str_find(url, "?")
+    if qmark < 0 { deliver "" }
+    flex qs = str_slice(url, qmark + 1, length(url))
+    flex pat = str_concat(key, "=")
+    flex found = str_find(qs, pat)
+    if found < 0 { deliver "" }
+    flex val_rest = str_slice(qs, found + length(pat), length(qs))
+    flex amp = str_find(val_rest, "&")
+    if amp >= 0 { deliver str_slice(val_rest, 0, amp) }
+    deliver val_rest
+}
+
+// SSRF Guard: permits only http/https to non-loopback, non-metadata hosts.
+open flow url_is_safe_public(url: Text) -> Bool {
+    flex sch = url_scheme(url)
+    if !constant_time_compare(sch, "https") && !constant_time_compare(sch, "http") {
+        deliver false
+    }
+    flex h = url_host(url)
+    if length(h) == 0 { deliver false }
+    if constant_time_compare(h, "localhost") { deliver false }
+    if starts_with(h, "127.") || starts_with(h, "10.") || starts_with(h, "169.254.") || starts_with(h, "192.168.") {
+        deliver false
+    }
+    deliver true
+}

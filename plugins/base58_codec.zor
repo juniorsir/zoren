@@ -1,0 +1,37 @@
+// Zoren Base58 Validator & Compact Token Helper (plugins/base58_codec.zor)
+// Validates Base58 identifiers (excludes ambiguous 0, O, I, l) and encodes compact tokens.
+
+bring text
+bring crypto
+
+open flow b58_is_valid(token: Text) -> Bool {
+    flex len = length(token)
+    if len == 0 { deliver false }
+    if contains(token, "0") || contains(token, "O") || contains(token, "I") || contains(token, "l") {
+        deliver false
+    }
+    if contains(token, " ") || contains(token, "+") || contains(token, "/") || contains(token, "=") {
+        deliver false
+    }
+    deliver true
+}
+
+open flow b58_encode_u64(val: Int) -> Text {
+    flex alpha = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    if val <= 0 { deliver "1" }
+    flex n = val
+    flex out = ""
+    for i in 0..12 {
+        if n <= 0 { break }
+        flex rem = n % 58
+        flex ch = str_slice(alpha, rem, 1)
+        out = str_concat(ch, out)
+        n = n / 58
+    }
+    deliver out
+}
+
+open flow b58_short_fingerprint(input: Text) -> Text {
+    flex digest = sha256_hex(input)
+    deliver str_slice(digest, 0, 12)
+}

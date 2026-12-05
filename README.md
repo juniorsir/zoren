@@ -2,13 +2,13 @@
 
 # ⚡ Zoren Programming Language
 
-### *Pythonic Simplicity. Bare-Metal AArch64 Speed. Zero-GC Chamber Safety. 101+ Built-In Plugins.*
+### *Pythonic Simplicity. Bare-Metal AArch64 Speed. Zero-GC Chamber Safety. 108 Built-In Modules.*
 
 [![CI](https://github.com/juniorsir/zoren/actions/workflows/ci.yml/badge.svg)](https://github.com/juniorsir/zoren/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-4.7.5-00e5c3.svg)](https://github.com/juniorsir/zoren/releases)
 [![Arch](https://img.shields.io/badge/target-AArch64%20%7C%20Wasm32-green.svg)](https://github.com/juniorsir/zoren)
 [![Tests](https://img.shields.io/badge/tests-300%2F300%20passed-brightgreen.svg)](https://github.com/juniorsir/zoren)
-[![Plugins](https://img.shields.io/badge/plugins-101%2B%20native-purple.svg)](plugins)
+[![Plugins](https://img.shields.io/badge/plugins-108%20native-purple.svg)](plugins)
 [![Python SDK](https://img.shields.io/badge/python%20sdk-pyzoren%20v1.0-3776AB.svg?logo=python&logoColor=white)](pyzoren)
 [![VS Code](https://img.shields.io/badge/vscode-v1.3.0-007ACC.svg?logo=visualstudiocode&logoColor=white)](dist/zoren-lang-1.3.0.vsix)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE.md)

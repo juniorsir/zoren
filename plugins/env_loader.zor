@@ -1,0 +1,42 @@
+// Zoren .env Configuration Parser (plugins/env_loader.zor)
+// Extracts KEY=VALUE entries safely from dotenv blobs with comment & quote stripping.
+
+bring text
+bring security
+
+open flow env_get(dotenv: Text, key: Text, fallback: Text) -> Text {
+    flex needle = str_concat(key, "=")
+    flex idx = str_find(dotenv, needle)
+    if idx < 0 { deliver fallback }
+
+    flex rest = str_slice(dotenv, idx + length(needle), length(dotenv))
+    flex nl = str_find(rest, "\n")
+    flex val = rest
+    if nl >= 0 {
+        val = str_slice(rest, 0, nl)
+    }
+    val = str_trim(val)
+    flex vlen = length(val)
+    if vlen >= 2 && starts_with(val, "\"") && ends_with(val, "\"") {
+        val = str_slice(val, 1, vlen - 2)
+    }
+    deliver val
+}
+
+open flow env_has_key(dotenv: Text, key: Text) -> Bool {
+    deliver contains(dotenv, str_concat(key, "="))
+}
+
+open flow env_get_int(dotenv: Text, key: Text, fallback: Int) -> Int {
+    if !env_has_key(dotenv, key) { deliver fallback }
+    deliver to_int(env_get(dotenv, key, "0"))
+}
+
+open flow env_get_bool(dotenv: Text, key: Text, fallback: Bool) -> Bool {
+    if !env_has_key(dotenv, key) { deliver fallback }
+    flex v = str_lower(env_get(dotenv, key, "false"))
+    if constant_time_compare(v, "true") || constant_time_compare(v, "1") || constant_time_compare(v, "yes") {
+        deliver true
+    }
+    deliver false
+}

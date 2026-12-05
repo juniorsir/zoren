@@ -1,0 +1,21 @@
+// Zoren URL Slug & Safe Filename Scrubber Module (plugins/slugify.zor)
+// Normalizes titles into lowercase hyphenated URL slugs and strips unsafe filename chars.
+
+bring text
+bring security
+
+open flow slug_normalize(title: Text) -> Text {
+    flex s = str_lower(str_trim(title))
+    if contains(s, " ") { s = replace(s, " ", "-") }
+    if contains(s, "_") { s = replace(s, "_", "-") }
+    if contains(s, "--") { s = replace(s, "--", "-") }
+    deliver sanitize_payload(s)
+}
+
+open flow slug_safe_filename(name: Text) -> Text {
+    flex s = sanitize_payload(str_trim(name))
+    if contains(s, "/") { s = replace(s, "/", "") }
+    if contains(s, "\\") { s = replace(s, "\\", "") }
+    if contains(s, " ") { s = replace(s, " ", "-") }
+    deliver s
+}
