@@ -5,7 +5,7 @@
 ### *Pythonic Simplicity. Bare-Metal AArch64 Speed. Zero-GC Chamber Safety. 101+ Built-In Plugins.*
 
 [![CI](https://github.com/juniorsir/zoren/actions/workflows/ci.yml/badge.svg)](https://github.com/juniorsir/zoren/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.1.0-00e5c3.svg)](https://github.com/juniorsir/zoren/releases)
+[![Version](https://img.shields.io/badge/version-4.7.5-00e5c3.svg)](https://github.com/juniorsir/zoren/releases)
 [![Arch](https://img.shields.io/badge/target-AArch64%20%7C%20Wasm32-green.svg)](https://github.com/juniorsir/zoren)
 [![Tests](https://img.shields.io/badge/tests-300%2F300%20passed-brightgreen.svg)](https://github.com/juniorsir/zoren)
 [![Plugins](https://img.shields.io/badge/plugins-101%2B%20native-purple.svg)](plugins)

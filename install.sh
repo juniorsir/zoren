@@ -5,7 +5,7 @@
 set -euo pipefail
 
 REPO="${ZOREN_REPO:-juniorsir/zoren}"
-VERSION="${ZOREN_VERSION:-v1.1.0}"
+VERSION="${ZOREN_VERSION:-v4.7.5}"
 
 echo "=========================================================="
 echo "  ⚡ Installing Zoren Language Toolchain (${VERSION})"
@@ -63,7 +63,7 @@ trap 'rm -rf "${TMP_DIR}"' EXIT
 curl -fsSL "${DOWNLOAD_URL}" -o "${TMP_DIR}/${TARBALL}"
 tar -xzf "${TMP_DIR}/${TARBALL}" -C "${TMP_DIR}"
 
-# Support both flat archives (./bin/zoren) and nested archives (./zoren-v1.1.0-.../bin/zoren)
+# Support both flat archives (./bin/zoren) and nested archives (./zoren-v4.7.5-.../bin/zoren)
 PKG_ROOT="${TMP_DIR}"
 if [ -d "${TMP_DIR}/zoren-${VERSION}-${TARGET_OS}-${TARGET_ARCH}" ]; then
     PKG_ROOT="${TMP_DIR}/zoren-${VERSION}-${TARGET_OS}-${TARGET_ARCH}"
