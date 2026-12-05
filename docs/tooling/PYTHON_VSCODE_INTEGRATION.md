@@ -110,7 +110,7 @@ For Python developers writing `.zor` files, familiar Python syntax expands direc
 | `import` | `use package as alias` |
 | `from` | `use package.submodule as alias` |
 | `try` | `maybe res = op() { err(e) -> ..., ok(val) -> ... }` |
-| `print` | `post("...")` or `println("...")` |
+| `print` | `post("...")` |
 | `dataclass` | `model RecordName { open id: int }` |
 
 ---

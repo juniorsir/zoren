@@ -49,7 +49,7 @@ Making a programming language popular happens through **three levers**:
   > Hey HN! I built **Zoren**, a statically typed language designed to feel as simple as Python for daily scripts & REPL work while compiling directly to hardened AArch64 binaries (or WebAssembly).
   >
   > Why I built it:
-  > - **Low ceremony:** Top-level script mode (`bind x = 21; println("total={x}")`), `|>` pipelines, `enum`s, bitwise ops, and an interactive REPL (`zoren` / `zoren -e "..."`).
+  > - **Low ceremony:** Top-level script mode (`bind x = 21; post("total={x}")`), `|>` pipelines, `enum`s, bitwise ops, and an interactive REPL (`zoren` / `zoren -e "..."`).
   > - **Performance:** SSA + constant folding + function inlining + LTO (`385 ms` on `fib(38)` vs `406 ms` Rust and `16,046 ms` Python on AArch64 Linux).
   > - **Self-hosted core & 101+ built-in plugins:** Includes lexer/parser/typechecker/AArch64 codegen in `.zor`, plus built-in Raft/Paxos, HNSW vector search, HTTP router, SQL query builder, and HMAC webhook verification.
   > - **Security & Editor Support:** Stack Canaries, PIE, Full RELRO, ARM64 PAC/BTI, capability-checked `chamber` sandboxes, plus `zoren lsp` for VS Code, Neovim, Zed, Helix, and Vim.

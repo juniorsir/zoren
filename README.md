@@ -29,7 +29,7 @@
 Normally you pick one: **Python** for readability or **Rust/C++** for native speed.  
 **Zoren gives you both in one single-binary toolchain:**
 
-1. **Zero Boilerplate:** Write 2-line scripts (`bind name = "Zoren"` + `println("Hi {name}!")`), functional pipelines (`|>`), `enum`s, and bitwise ops without ceremony.
+1. **Zero Boilerplate:** Write 2-line scripts (`bind name = "Zoren"` + `post("Hi {name}!")`), functional pipelines (`|>`), `enum`s, and bitwise ops without ceremony.
 2. **Faster Than You Expect:** Compiles directly to **AArch64 machine code** (with SSA, inlining, PGO, LTO) and **WebAssembly (`wasm32`)** — up to **41–69x faster than Python** with **zero GC pauses**.
 3. **101+ Batteries-Included Plugins:** Raft/Paxos consensus, HNSW vector search, HTTP router, SQL query builder, HMAC webhook verifier, RBAC policy, Zstandard/LZ4/Snappy framing, JWT, TOTP — ready via `bring <plugin>`.
 4. **Hardened by Default:** Stack Canaries (SSP), ASLR/PIE, Full RELRO, NX stack, ARM64 PAC/BTI, and `chamber` zero-trust capability sandboxes.
@@ -51,7 +51,7 @@ flow double(x: Int) -> Int {
 
 bind user = "Alex"
 bind score = 21 |> double()
-println("Hello {user}! score={score}, role={Role::Admin}")
+post("Hello {user}! score={score}, role={Role::Admin}")
 ```
 
 Run it immediately:
@@ -73,7 +73,7 @@ flow main() -> Int {
         |> sql_where_eq("status", "active")
         |> sql_limit(25)
 
-    println(query)
+    post(query)
     deliver 0
 }
 ```
@@ -134,7 +134,7 @@ zoren> flow triple(n: Int) { deliver n * 3 }
 ✓ flow triple
 zoren> 4 |> triple()
 => [Int]: 12
-zoren> println("Hi {x}")
+zoren> post("Hi {x}")
 Hi 21
 ```
 

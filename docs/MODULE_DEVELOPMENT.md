@@ -110,15 +110,15 @@ fn main() -> i64 {
     let v1 = fast_math::Vector2 { x: 3.0, y: 4.0 };
     let v2 = fast_math::Vector2 { x: 1.0, y: 2.0 };
 
-    let sum = fast_math::vector_add(v1, v2);
-    assert(sum.x == 4.0);
-    assert(sum.y == 6.0);
+    bind sum = fast_math::vector_add(v1, v2)
+    assert(sum.x == 4.0)
+    assert(sum.y == 6.0)
 
-    let dot = fast_math::dot_product(v1, v2);
-    assert(dot == 11.0);
+    bind dot = fast_math::dot_product(v1, v2)
+    assert(dot == 11.0)
 
-    println("All fast_math tests passed successfully!");
-    return 0;
+    post("All fast_math tests passed successfully!")
+    deliver 0
 }
 ```
 

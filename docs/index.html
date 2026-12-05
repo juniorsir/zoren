@@ -541,7 +541,7 @@ const examples = [
     lang: "ZOREN",
     cmd: "$ zoren run hello.zor",
     timing: "Native AArch64 (-O2) • 1.1 ms",
-    code: `// No flow main() boilerplate needed for scripts!\nflow greet(who: Text) {\n    println("Hello {who} from Zoren!")\n}\n\nbind name = "Developer"\nbind tasks = 7 * 6\ngreet(name)\nprintln("Ready to ship {tasks} features!")`,
+    code: `// No flow main() boilerplate needed for scripts!\nflow greet(who: Text) {\n    post("Hello {who} from Zoren!")\n}\n\nbind name = "Developer"\nbind tasks = 7 * 6\ngreet(name)\npost("Ready to ship {tasks} features!")`,
     out: `Hello Developer from Zoren!\nReady to ship 42 features!`
   },
   {
@@ -549,7 +549,7 @@ const examples = [
     lang: "ZOREN",
     cmd: "$ zoren run pipeline.zor",
     timing: "Constant-folded + SSA • 0.8 ms",
-    code: `enum Role {\n    Guest = 0x01,\n    Editor = 0x03,\n    Admin = 0x0F\n}\n\nflow add_bonus(score: Int, bonus: Int) -> Int {\n    deliver score + bonus\n}\n\nbind mask = Role::Admin & 0b0101\nbind final_score = 21 |> add_bonus(21)\nprintln("mask={mask}, score={final_score}")`,
+    code: `enum Role {\n    Guest = 0x01,\n    Editor = 0x03,\n    Admin = 0x0F\n}\n\nflow add_bonus(score: Int, bonus: Int) -> Int {\n    deliver score + bonus\n}\n\nbind mask = Role::Admin & 0b0101\nbind final_score = 21 |> add_bonus(21)\npost("mask={mask}, score={final_score}")`,
     out: `mask=5, score=42`
   },
   {
@@ -557,7 +557,7 @@ const examples = [
     lang: "ZOREN",
     cmd: "$ zoren run api_server.zor",
     timing: "Zero-Allocation Plugins • 1.4 ms",
-    code: `bring http_router\nbring sql_query_builder\n\nbind req = "GET /users/42 HTTP/1.1\\r\\nHost: zoren.dev\\r\\n\\r\\n"\nbind path = http_req_path(req)\nbind uid = http_route_param("/users/:id", path, "id")\n\nbind sql = sql_select("users", "id, name, role")\n    |> sql_where_eq("id", uid)\n    |> sql_limit(1)\n\nprintln(sql)\nprintln(http_build_response(HttpStatus::Ok, "application/json", "{\\"ok\\":true}"))`,
+    code: `bring http_router\nbring sql_query_builder\n\nbind req = "GET /users/42 HTTP/1.1\\r\\nHost: zoren.dev\\r\\n\\r\\n"\nbind path = http_req_path(req)\nbind uid = http_route_param("/users/:id", path, "id")\n\nbind sql = sql_select("users", "id, name, role")\n    |> sql_where_eq("id", uid)\n    |> sql_limit(1)\n\npost(sql)\npost(http_build_response(HttpStatus::Ok, "application/json", "{\\"ok\\":true}"))`,
     out: `SELECT id, name, role FROM users WHERE id = '42' LIMIT 1\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 11\n\n{"ok":true}`
   },
   {
@@ -565,7 +565,7 @@ const examples = [
     lang: "ZOREN",
     cmd: "$ zoren run security.zor",
     timing: "Constant-Time HMAC-SHA256 • 1.3 ms",
-    code: `bring webhook_verifier\nbring rbac_policy\n\n// 1. Verify HMAC-SHA256 webhook signature with replay guard\nbind secret = "whsec_prod_key"\nbind sig = webhook_sign(secret, 1700000100, "{\\"event\\":\\"paid\\"}")\nbind valid = webhook_verify(secret, sig, "{\\"event\\":\\"paid\\"}", 1700000120, 60)\n\n// 2. Bitmask RBAC authorization\nbind rbac = rbac_create()\nrbac_define_role(rbac, 1, RbacPerm::Read | RbacPerm::Write)\nrbac_assign_user_role(rbac, 7, 1)\n\nprintln("webhook_status={valid}, authorized={rbac_authorize_user(rbac, 7, RbacPerm::Write)}")\nrbac_destroy(rbac)`,
+    code: `bring webhook_verifier\nbring rbac_policy\n\n// 1. Verify HMAC-SHA256 webhook signature with replay guard\nbind secret = "whsec_prod_key"\nbind sig = webhook_sign(secret, 1700000100, "{\\"event\\":\\"paid\\"}")\nbind valid = webhook_verify(secret, sig, "{\\"event\\":\\"paid\\"}", 1700000120, 60)\n\n// 2. Bitmask RBAC authorization\nbind rbac = rbac_create()\nrbac_define_role(rbac, 1, RbacPerm::Read | RbacPerm::Write)\nrbac_assign_user_role(rbac, 7, 1)\n\npost("webhook_status={valid}, authorized={rbac_authorize_user(rbac, 7, RbacPerm::Write)}")\nrbac_destroy(rbac)`,
     out: `webhook_status=0, authorized=true`
   },
   {
@@ -622,7 +622,7 @@ function copyExampleCode() {
 
 // Side-by-side comparison rendering
 document.getElementById("cmp-zoren").innerHTML = highlightCode(
-  `// Clean script syntax + native ARM64 speed\nflow fib(n: Int) -> Int {\n    if n <= 1 { deliver n }\n    deliver fib(n - 1) + fib(n - 2)\n}\n\nbind res = 38 |> fib()\nprintln("fib(38) = {res}")`,
+  `// Clean script syntax + native ARM64 speed\nflow fib(n: Int) -> Int {\n    if n <= 1 { deliver n }\n    deliver fib(n - 1) + fib(n - 2)\n}\n\nbind res = 38 |> fib()\npost("fib(38) = {res}")`,
   "ZOREN"
 );
 document.getElementById("cmp-rust").innerHTML = highlightCode(

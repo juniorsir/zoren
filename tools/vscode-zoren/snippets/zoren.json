@@ -3,7 +3,7 @@
     "prefix": "main",
     "body": [
       "flow main() -> int {",
-      "    println(\"${1:Hello, Zoren!}\")",
+      "    post(\"${1:Hello, Zoren!}\")",
       "    ret 0",
       "}"
     ],
@@ -67,7 +67,7 @@
     "prefix": "for",
     "body": [
       "for ${1:i} in ${2:0}..${3:10} {",
-      "    ${0:println(i)}",
+      "    ${0:post(i)}",
       "}"
     ],
     "description": "For loop over an integer range"
@@ -95,7 +95,7 @@
     "body": [
       "match ${1:target} {",
       "    case ${2:pattern} -> {",
-      "        ${3:println(\"Matched\");}",
+      "        ${3:post(\"Matched\");}",
       "    }",
       "    case _ -> {",
       "        ${0:// default}",
@@ -120,7 +120,7 @@
     "body": [
       "maybe ${1:result} = ${2:risky_operation()} {",
       "    err(e) -> {",
-      "        println(\"Error encountered: \" + e)",
+      "        post(\"Error encountered: \" + e)",
       "        ret 1",
       "    }",
       "    ok(val) -> {",
@@ -170,7 +170,7 @@
   "Print Line": {
     "prefix": "pl",
     "body": [
-      "println(\"${1:message}\")"
+      "post(\"${1:message}\")"
     ],
     "description": "Print line to standard output"
   },
@@ -182,7 +182,7 @@
       "bind handle = db.open(\"${1:data.db}\")",
       "db.insert(handle, \"${2:key}\", \"${3:value}\")",
       "bind val = db.get(handle, \"${2:key}\")",
-      "println(\"Retrieved: \" + val)",
+      "post(\"Retrieved: \" + val)",
       "db.close(handle)"
     ],
     "description": "B+ Tree embedded database transaction snippet"
@@ -205,7 +205,7 @@
       "",
       "bind doc = json.parse(\"${1:{\\\"status\\\": 200}}\")",
       "bind status = json.get_int(doc, \"status\")",
-      "println(status)"
+      "post(status)"
     ],
     "description": "High-throughput JSON stream parse snippet"
   },
@@ -248,7 +248,7 @@
     "body": [
       "maybe ${1:result} = ${2:risky_call()} {",
       "    err(e) -> {",
-      "        println(\"Exception caught: \" + e)",
+      "        post(\"Exception caught: \" + e)",
       "        ret 1",
       "    }",
       "    ok(${3:val}) -> {",
@@ -261,9 +261,9 @@
   "Python Print Alias": {
     "prefix": "print",
     "body": [
-      "println(\"${1:Hello from Python alias!}\")"
+      "post(\"${1:Hello from Python alias!}\")"
     ],
-    "description": "Python 'print' alias for Zoren println"
+    "description": "Python 'print' alias for Zoren post"
   },
   "Python Dataclass Alias": {
     "prefix": "dataclass",
