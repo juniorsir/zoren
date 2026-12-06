@@ -370,6 +370,7 @@
       <a href="#grammar" onclick="closeMobileNav()">Syntax</a>
       <a href="#solutions" onclick="closeMobileNav()">Fixes</a>
       <a href="#plugins" onclick="closeMobileNav()">Modules</a>
+      <a href="#targets" onclick="closeMobileNav()">Targets</a>
       <a href="#benchmarks" onclick="closeMobileNav()">Benchmarks</a>
       <a href="#developer" onclick="closeMobileNav()">Maintainer</a>
     </nav>
@@ -384,7 +385,7 @@
   <!-- Engineering Hero -->
   <section class="hero" style="margin-top:0">
     <div>
-      <div class="spec-line">zoren 4.7.5 · linux-aarch64 · wasm32 · mit</div>
+      <div class="spec-line">zoren 4.7.5 · linux · macos · windows · android · risc-v · wasm32</div>
       <h1>Compiled systems speed with human-readable script flow.</h1>
       <p class="lead">
         Zoren compiles top-level scripts built with <code>flow</code>, <code>bind</code>/<code>flex</code>,
@@ -394,7 +395,8 @@
 
       <div class="install-wrap">
         <div class="install-tabs" id="inst-tabs">
-          <button class="mini-tab active" onclick="setInstallMode('curl', this)">install.sh</button>
+          <button class="mini-tab active" onclick="setInstallMode('curl', this)">linux / macos / termux</button>
+          <button class="mini-tab" onclick="setInstallMode('ps1', this)">windows powershell</button>
           <button class="mini-tab" onclick="setInstallMode('tar', this)">tarball (1.6M)</button>
           <button class="mini-tab" onclick="setInstallMode('eval', this)">one-liner</button>
         </div>
@@ -532,6 +534,11 @@
             <td>Binary &amp; Stdlib Hardening</td>
             <td>ARM64 PAC/BTI, Stack Canaries (SSP), Full RELRO/PIE, 512-slot string ring, quote-doubling SQL builder, HS256 JWT allowlist.</td>
           </tr>
+          <tr>
+            <td><strong>Targets &amp; Intrinsics</strong></td>
+            <td><code>host_os()</code> / <code>target_arch()</code> / <code>ptr_bits()</code></td>
+            <td>Compile natively via AArch64 ASM, portable C11 (<code>x86_64</code>, <code>macOS</code>, <code>Windows</code>, <code>RISC-V</code>, <code>ARMv7</code>, <code>FreeBSD</code>), or <code>Wasm32</code>.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -638,6 +645,42 @@
     <div class="panel pad" id="bench-bars"></div>
   </section>
 
+  <!-- Cross-Platform Architecture & OS Matrix -->
+  <section id="targets">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">Cross-Architecture &amp; Multi-OS Targets</h2>
+        <p class="sec-sub">Inspect available targets with <code>zoren targets</code> or emit standalone binaries &amp; portable C11 via <code>--target</code>.</p>
+      </div>
+      <span class="sec-label">aarch64 · x86_64 · riscv64 · armv7 · wasm32</span>
+    </div>
+
+    <div class="panel table-wrap">
+      <table class="spec">
+        <thead>
+          <tr>
+            <th>Alias</th>
+            <th>Target Triple</th>
+            <th>Backend &amp; Format</th>
+            <th>Command</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>linux-arm64</strong></td><td><code>aarch64-unknown-linux-gnu</code></td><td>Native AArch64 ELF (PAC/BTI)</td><td><code>zoren build app.zor --target linux-arm64</code></td></tr>
+          <tr><td><strong>linux-x64</strong></td><td><code>x86_64-unknown-linux-gnu</code></td><td>Portable C11 / ELF SystemV</td><td><code>zoren build app.zor --target linux-x64</code></td></tr>
+          <tr><td><strong>macos-arm64</strong></td><td><code>aarch64-apple-darwin</code></td><td>Mach-O Apple Silicon (M1–M4)</td><td><code>zoren build app.zor --target macos-arm64</code></td></tr>
+          <tr><td><strong>macos-x64</strong></td><td><code>x86_64-apple-darwin</code></td><td>Mach-O Intel macOS</td><td><code>zoren build app.zor --target macos-x64</code></td></tr>
+          <tr><td><strong>windows-x64</strong></td><td><code>x86_64-pc-windows-gnu</code></td><td>PE (.exe) Windows x64</td><td><code>zoren build app.zor --target windows-x64</code></td></tr>
+          <tr><td><strong>windows-arm64</strong></td><td><code>aarch64-pc-windows-gnu</code></td><td>PE (.exe) Windows ARM64</td><td><code>zoren build app.zor --target windows-arm64</code></td></tr>
+          <tr><td><strong>android-arm64</strong></td><td><code>aarch64-linux-android</code></td><td>Native ELF (Termux / Android)</td><td><code>zoren build app.zor --target android-arm64</code></td></tr>
+          <tr><td><strong>riscv64</strong></td><td><code>riscv64-unknown-linux-gnu</code></td><td>Portable C11 / ELF RV64GC</td><td><code>zoren build app.zor --target riscv64</code></td></tr>
+          <tr><td><strong>armv7 / freebsd</strong></td><td><code>armv7-linux</code> / <code>freebsd-x64</code></td><td>ELF 32-bit ARM &amp; FreeBSD</td><td><code>zoren build app.zor --target freebsd-x64</code></td></tr>
+          <tr><td><strong>wasm32 / wasi</strong></td><td><code>wasm32-unknown-wasi</code></td><td>Wasm32 + Browser Runner</td><td><code>zoren build app.zor --target wasm32</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- Everyday CLI -->
   <section id="cli">
     <div class="sec-head">
@@ -654,8 +697,8 @@
         <div class="cmd-bar"><span class="cmd-text">zoren -e 'post("hello")'</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
       <div class="panel pad">
-        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">NATIVE EXECUTABLE</div>
-        <div class="cmd-bar"><span class="cmd-text">zoren build main.zor</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
+        <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">CROSS-ARCH &amp; EMIT-C</div>
+        <div class="cmd-bar"><span class="cmd-text">zoren targets &amp;&amp; zoren build app.zor --target linux-x64</span><button class="btn btn-xs" onclick="copySibling(this)">copy</button></div>
       </div>
       <div class="panel pad">
         <div style="font-family:var(--mono); font-size:0.78rem; color:var(--amber); margin-bottom:0.35rem;">PLUGINS, LINT &amp; LSP</div>
@@ -755,6 +798,7 @@ function highlightCode(src, lang) {
 
 const installCommands = {
   curl: "curl -sSL https://raw.githubusercontent.com/juniorsir/zoren/master/install.sh | bash",
+  ps1: "irm https://raw.githubusercontent.com/juniorsir/zoren/master/install.ps1 | iex",
   tar: "curl -LO https://github.com/juniorsir/zoren/releases/download/v4.7.5/zoren-v4.7.5-linux-aarch64.tar.gz",
   eval: "zoren -e 'bind v = 7; post(\"fast mul = {v * 8}\")'"
 };

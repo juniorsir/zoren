@@ -6,7 +6,8 @@
 
 [![CI](https://github.com/juniorsir/zoren/actions/workflows/ci.yml/badge.svg)](https://github.com/juniorsir/zoren/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-4.7.5-00e5c3.svg)](https://github.com/juniorsir/zoren/releases)
-[![Arch](https://img.shields.io/badge/target-AArch64%20%7C%20Wasm32-green.svg)](https://github.com/juniorsir/zoren)
+[![Arch](https://img.shields.io/badge/targets-x86__64%20%7C%20ARM64%20%7C%20RISC--V%20%7C%20ARMv7%20%7C%20Wasm32-green.svg)](https://github.com/juniorsir/zoren)
+[![OS](https://img.shields.io/badge/os-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android%20%7C%20FreeBSD-blue.svg)](https://github.com/juniorsir/zoren)
 [![Tests](https://img.shields.io/badge/tests-300%2F300%20passed-brightgreen.svg)](https://github.com/juniorsir/zoren)
 [![Plugins](https://img.shields.io/badge/plugins-108%20native-purple.svg)](plugins)
 [![Python SDK](https://img.shields.io/badge/python%20sdk-pyzoren%20v1.0-3776AB.svg?logo=python&logoColor=white)](pyzoren)
@@ -80,10 +81,27 @@ flow main() -> Int {
 
 ---
 
-## 🛠️ Quick Install
+## 🛠️ Quick Install (All OS & Architectures)
 
+Linux (`x86_64`, `aarch64`, `riscv64`, `armv7`), macOS (`arm64` Apple Silicon & `x86_64`), Android Termux, & FreeBSD:
 ```bash
 curl -sSL https://raw.githubusercontent.com/juniorsir/zoren/master/install.sh | bash
+```
+
+Windows (`x64` & `ARM64` PowerShell):
+```powershell
+irm https://raw.githubusercontent.com/juniorsir/zoren/master/install.ps1 | iex
+```
+
+Check supported cross-compilation targets & local toolchains:
+```bash
+zoren targets                            # List all Arch/OS triples & detected linkers
+zoren build app.zor --target linux-x64   # Cross-target x86_64 Linux
+zoren build app.zor --target windows-x64 # Windows PE (.exe) target
+zoren build app.zor --target macos-arm64 # Apple Silicon macOS target
+zoren build app.zor --target riscv64     # RISC-V 64GC target
+zoren build app.zor --target wasm32      # WebAssembly + browser runner
+zoren build app.zor --emit-c -o app.c    # Portable standalone C11 output
 ```
 
 Or check everything locally:
