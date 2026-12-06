@@ -525,9 +525,9 @@
             <td>Functions modeled as flows returning via <code>deliver</code>; data grouped in <code>model</code> / <code>enum</code>.</td>
           </tr>
           <tr>
-            <td><strong>Optimizer</strong></td>
-            <td><code>optimize.rs</code> (O0–O3)</td>
-            <td>Constant folding (wrapping-safe), CSE, inlining, dead-code elimination, and power-of-two shift reduction (<code>x * 2^k -&gt; x &lt;&lt; k</code>).</td>
+            <td><strong>Adaptive Optimizer</strong></td>
+            <td><code>optimize.rs</code> (Auto O1–O3)</td>
+            <td>Auto-selects <code>ComputeHot</code> (-O3 + native vector), <code>SecurityCritical</code> (SSP/RELRO/PAC-BTI), or <code>FastScript</code>; folds constants, prunes dead branches, and lowers <code>x * 2^k -&gt; x &lt;&lt; k</code>.</td>
           </tr>
           <tr>
             <td><strong>Security</strong></td>
